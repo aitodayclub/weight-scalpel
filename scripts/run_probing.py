@@ -313,7 +313,9 @@ def main() -> None:
     }
 
     report_json = {k: v for k, v in payload.items() if k != "showcases"}
-    report_json["soft_atlas"] = {k: v for k, v in soft_atlas.items() if k != "layer_top_neurons"}
+    report_json["soft_atlas"] = {
+        k: v for k, v in soft_atlas.items() if k not in {"layer_top_neurons", "neuron_grid_b64"}
+    }
     report_json["showcase_summary"] = [
         {
             "id": s["id"],

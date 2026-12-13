@@ -15,6 +15,7 @@ Computes for ALL 172,032 SwiGLU MLP neurons (28 layers x 6,144 neurons) and ALL 
 
 from __future__ import annotations
 
+import base64
 from pathlib import Path
 from typing import Any
 
@@ -435,6 +436,22 @@ def build_soft_neuron_atlas(
     func_task_mean = float(np.mean(func_task_purities_all))
     adj_task_mean = float(np.mean(adj_task_purities_all))
 
+    # 9. Pack ALL 172,032 neurons (28 x 6,144 x 10 uint8 bytes) as Base64 for the interactive
+    #    96x64 exact per-neuron color-coded visual grid in HTML Tab 5:
+    #    Byte layout per neuron: [p_hc, p_py, p_sql, p_sum, p_ext, p_qa, p_gen, dp, tp, bucket_id]
+    packed = np.zeros((num_layers, d_mlp, 10), dtype=np.uint8)
+    packed[:, :, 0] = np.clip(np.round(p_dom[:, :, 0] * 100.0), 0, 100).astype(np.uint8)
+    packed[:, :, 1] = np.clip(np.round(p_dom[:, :, 1] * 100.0), 0, 100).astype(np.uint8)
+    packed[:, :, 2] = np.clip(np.round(p_dom[:, :, 2] * 100.0), 0, 100).astype(np.uint8)
+    packed[:, :, 3] = np.clip(np.round(p_task_d[:, :, 0] * 100.0), 0, 100).astype(np.uint8)
+    packed[:, :, 4] = np.clip(np.round(p_task_d[:, :, 1] * 100.0), 0, 100).astype(np.uint8)
+    packed[:, :, 5] = np.clip(np.round(p_task_d[:, :, 2] * 100.0), 0, 100).astype(np.uint8)
+    packed[:, :, 6] = np.clip(np.round(p_task_d[:, :, 3] * 100.0), 0, 100).astype(np.uint8)
+    packed[:, :, 7] = np.clip(np.round(dom_purity * 100.0), 0, 100).astype(np.uint8)
+    packed[:, :, 8] = np.clip(np.round(task_purity_d * 100.0), 0, 100).astype(np.uint8)
+    packed[:, :, 9] = np.clip(bucket_ids, 0, 255).astype(np.uint8)
+    neuron_grid_b64 = base64.b64encode(packed.tobytes()).decode("ascii")
+
     return {
         "z_threshold": z_threshold,
         "num_buckets_per_layer": num_buckets_per_layer,
@@ -461,4 +478,5 @@ def build_soft_neuron_atlas(
         },
         "layers": layers_bucket_summary,
         "layer_top_neurons": per_layer_top_neurons,
+        "neuron_grid_b64": neuron_grid_b64,
     }

@@ -372,18 +372,51 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="grid-4" id="softKpis"></div>
 
     <div class="card">
+      <h2 id="neuronGridTitle">Interactive Per-Neuron Color-Coded Atlas — Layer 17 (All 6,144 Individual Neurons)</h2>
+      <p class="sub"><b>Every single pixel tile below is ONE exact MLP neuron (<code>96 × 64 = 6,144</code> neurons in this layer; all <code>172,032</code> neurons across all 28 layers are live!).</b> Hover over any tile to inspect that exact neuron's soft Domain &amp; Task probabilities, click to pin, or switch between <b>Raw Index Order</b> (looks like random TV static) and <b>Sorted by Functional Bucket</b> (snaps into crisp logical modules).</p>
+      <div class="controls">
+        <label style="font-size:12.5px;color:var(--muted);">Layer (0→27):</label>
+        <input id="softLayerSlider" type="range" min="0" max="27" value="17" oninput="renderSoftLayer(+this.value)" />
+        <span id="softLayerBadge" class="badge">Layer 17</span>
+        <label style="font-size:12.5px;color:var(--muted);margin-left:8px;">Color By:</label>
+        <select id="gridColorMode" onchange="drawNeuronGrid()">
+          <option value="domain">Domain Soft Color (HC=Green · Py=Red · SQL=Amber)</option>
+          <option value="task">Task Soft Color (Sum=Cyan · Ext=Purple · QA=Green · Gen=Orange)</option>
+          <option value="bucket">Within-Layer Soft Functional Bucket (12 Colors)</option>
+          <option value="dominance">Domain-Specialist (Teal) vs. Task-Specialist (Violet)</option>
+        </select>
+        <label style="font-size:12.5px;color:var(--muted);margin-left:8px;">Order:</label>
+        <select id="gridLayoutMode" onchange="drawNeuronGrid()">
+          <option value="bucket_sorted">Sorted by Functional Bucket (Grouped Modules)</option>
+          <option value="raw_index">Raw Neuron Index (#0 → #6,143)</option>
+        </select>
+        <label style="font-size:12.5px;color:var(--muted);margin-left:8px;">Find #:</label>
+        <input id="gridFindNeuron" type="number" min="0" max="6143" placeholder="0..6143" oninput="pinNeuronByInput()" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 9px;width:96px;font-size:12.5px;" />
+      </div>
+      <div id="gridLegend" class="legend"></div>
+      <div style="display:grid;grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);gap:16px;align-items:start;">
+        <div class="raster-wrap" style="padding:8px;">
+          <canvas id="neuronGridCanvas" width="768" height="512" style="width:100%;height:auto;cursor:crosshair;display:block;border-radius:6px;image-rendering:pixelated;"></canvas>
+        </div>
+        <div class="kpi" id="neuronInspectorCard" style="min-height:360px;">
+          <div class="label">Live Neuron Inspector (Hover or Click Any Tile)</div>
+          <div id="inspectorBody" style="margin-top:10px;font-size:12.5px;color:var(--muted);">
+            Move your cursor across the 96×64 grid to inspect any of the 6,144 individual neurons in this layer in real time. Click a tile to lock/pin it.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>Within-Layer Functional Soft Buckets vs. Naive Adjacent-Index Buckets (Layers 0 → 27)</h2>
       <p class="sub">Because Transformer MLP neurons are permutation-invariant, slicing adjacent indices (<code>#0..511</code>, <code>#512..1023</code>, ...) blurs signals into flat averages. Soft functional clustering strictly inside each layer produces dramatically sharper logical buckets.</p>
-      <div id="softGainPlot" style="height:320px;"></div>
+      <div id="softGainPlot" style="height:300px;"></div>
     </div>
 
     <div class="card">
       <h2 id="softLayerTitle">Layer 17 — 12 Within-Layer Soft Functional Buckets</h2>
-      <p class="sub">Every bucket lives strictly inside the selected layer. Click any bucket row to filter the neuron-by-neuron table below (full lossless 172,032-neuron table is also persisted in <code>results/activations/neuron_soft_atlas.parquet</code>).</p>
+      <p class="sub">Every bucket lives strictly inside the selected layer. Click any bucket row to highlight &amp; filter the neuron table below (lossless 172,032-neuron table is in <code>results/activations/neuron_soft_atlas.parquet</code>).</p>
       <div class="controls">
-        <label style="font-size:13px;color:var(--muted);">Select Layer (0 → 27):</label>
-        <input id="softLayerSlider" type="range" min="0" max="27" value="17" oninput="renderSoftLayer(+this.value)" />
-        <span id="softLayerBadge" class="badge">Layer 17</span>
         <button class="pill" onclick="clearBucketFilter()">Show All Buckets in Layer</button>
       </div>
       <div style="overflow-x:auto;">
@@ -939,6 +972,229 @@ function renderAttnHeatmap() {
 // ==================== TAB 5: SOFT NEURON & BUCKET ATLAS ====================
 let softCurrentLayer = 17;
 let softBucketFilter = null;
+let decodedGridBytes = null; // Uint8Array(28 * 6144 * 10)
+let currentSlotToNeuron = new Int32Array(6144); // maps visual grid cell [0..6143] -> neuron_id
+let currentNeuronToSlot = new Int32Array(6144); // maps neuron_id -> visual grid cell
+let pinnedNeuronId = null;
+
+const BUCKET_PALETTE = [
+  [16, 185, 129], [244, 63, 94], [245, 158, 11], [56, 189, 248],
+  [168, 85, 247], [236, 72, 153], [34, 197, 94], [249, 115, 22],
+  [99, 102, 241], [20, 184, 166], [234, 179, 8], [148, 163, 184],
+];
+
+function ensureDecodedGrid() {
+  if (decodedGridBytes || !DATA.soft_atlas || !DATA.soft_atlas.neuron_grid_b64) return;
+  const bin = atob(DATA.soft_atlas.neuron_grid_b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  decodedGridBytes = arr;
+}
+
+function getNeuronRecord(layer, neuronId) {
+  const off = (layer * 6144 + neuronId) * 10;
+  const b = decodedGridBytes;
+  return {
+    layer, neuron: neuronId,
+    p_hc: b[off], p_py: b[off + 1], p_sql: b[off + 2],
+    p_sum: b[off + 3], p_ext: b[off + 4], p_qa: b[off + 5], p_gen: b[off + 6],
+    dp: b[off + 7], tp: b[off + 8], bucket: b[off + 9],
+  };
+}
+
+function colorForNeuron(rec, mode) {
+  if (mode === "domain") {
+    // Weighted RGB blend of Healthcare (green), Python (rose), SQL (amber), scaled by domain purity
+    const f = 0.22 + 0.78 * (rec.dp / 100);
+    const r = Math.round(((rec.p_hc * 16 + rec.p_py * 244 + rec.p_sql * 245) / 100) * f + 15 * (1 - f));
+    const g = Math.round(((rec.p_hc * 185 + rec.p_py * 63 + rec.p_sql * 158) / 100) * f + 23 * (1 - f));
+    const bl = Math.round(((rec.p_hc * 129 + rec.p_py * 94 + rec.p_sql * 11) / 100) * f + 42 * (1 - f));
+    return [r, g, bl];
+  }
+  if (mode === "task") {
+    // Sum=Cyan(56,189,248), Ext=Purple(168,85,247), QA=Green(34,197,94), Gen=Orange(249,115,22)
+    const f = 0.20 + 0.80 * (rec.tp / 100);
+    const r = Math.round(((rec.p_sum * 56 + rec.p_ext * 168 + rec.p_qa * 34 + rec.p_gen * 249) / 100) * f + 15 * (1 - f));
+    const g = Math.round(((rec.p_sum * 189 + rec.p_ext * 85 + rec.p_qa * 197 + rec.p_gen * 115) / 100) * f + 23 * (1 - f));
+    const bl = Math.round(((rec.p_sum * 248 + rec.p_ext * 247 + rec.p_qa * 94 + rec.p_gen * 22) / 100) * f + 42 * (1 - f));
+    return [r, g, bl];
+  }
+  if (mode === "bucket") {
+    const base = BUCKET_PALETTE[rec.bucket % BUCKET_PALETTE.length];
+    const f = 0.40 + 0.60 * (Math.max(rec.dp, rec.tp) / 100);
+    return [Math.round(base[0] * f), Math.round(base[1] * f), Math.round(base[2] * f)];
+  }
+  // dominance: Teal (Domain-heavy) vs Violet (Task-heavy) vs Slate (General)
+  const domStrength = rec.dp / 100;
+  const taskStrength = rec.tp / 100;
+  if (domStrength > taskStrength + 0.08) {
+    return [Math.round(16 + 20 * domStrength), Math.round(90 + 145 * domStrength), Math.round(110 + 90 * domStrength)];
+  }
+  if (taskStrength > domStrength + 0.08) {
+    return [Math.round(100 + 100 * taskStrength), Math.round(45 + 45 * taskStrength), Math.round(150 + 100 * taskStrength)];
+  }
+  const m = Math.max(domStrength, taskStrength);
+  return [Math.round(40 + 130 * m), Math.round(52 + 120 * m), Math.round(75 + 90 * m)];
+}
+
+function drawNeuronGrid() {
+  ensureDecodedGrid();
+  if (!decodedGridBytes) return;
+  const mode = document.getElementById("gridColorMode").value;
+  const layout = document.getElementById("gridLayoutMode").value;
+  const canvas = document.getElementById("neuronGridCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // Update legend for current color mode
+  const leg = document.getElementById("gridLegend");
+  if (mode === "domain") {
+    leg.innerHTML = `
+      <span><i class="dot" style="background:#10b981"></i>Healthcare Specialist</span>
+      <span><i class="dot" style="background:#f43f5e"></i>Python Specialist</span>
+      <span><i class="dot" style="background:#f59e0b"></i>SQL Specialist</span>
+      <span><i class="dot" style="background:#1e293b"></i>Low-Purity / General (Dim)</span>`;
+  } else if (mode === "task") {
+    leg.innerHTML = `
+      <span><i class="dot" style="background:#38bdf8"></i>Summarization</span>
+      <span><i class="dot" style="background:#a855f7"></i>Extraction</span>
+      <span><i class="dot" style="background:#22c55e"></i>QA / Inference</span>
+      <span><i class="dot" style="background:#f97316"></i>Generation</span>`;
+  } else if (mode === "bucket") {
+    const info = DATA.soft_atlas.layers[softCurrentLayer];
+    leg.innerHTML = info.buckets.slice(0, 6).map(b => {
+      const c = BUCKET_PALETTE[b.bucket_id % 12];
+      return `<span><i class="dot" style="background:rgb(${c[0]},${c[1]},${c[2]})"></i>B${String(b.bucket_id).padStart(2,"0")}: ${b.label}</span>`;
+    }).join("");
+  } else {
+    leg.innerHTML = `
+      <span><i class="dot" style="background:#14b8a6"></i>Domain-Dominated Neuron</span>
+      <span><i class="dot" style="background:#a855f7"></i>Task-Dominated Neuron</span>
+      <span><i class="dot" style="background:#64748b"></i>Balanced / Mixed</span>`;
+  }
+
+  // Build visual slot ordering (96 cols x 64 rows = 6,144 neurons)
+  const indices = Array.from({ length: 6144 }, (_, i) => i);
+  if (layout === "bucket_sorted") {
+    // Group by bucket order in layers[L].buckets (sorted by purity), then by purity within bucket
+    const bucketRank = {};
+    DATA.soft_atlas.layers[softCurrentLayer].buckets.forEach((b, r) => { bucketRank[b.bucket_id] = r; });
+    const baseOff = softCurrentLayer * 6144 * 10;
+    indices.sort((a, b) => {
+      const ba = bucketRank[decodedGridBytes[baseOff + a * 10 + 9]] ?? 99;
+      const bb = bucketRank[decodedGridBytes[baseOff + b * 10 + 9]] ?? 99;
+      if (ba !== bb) return ba - bb;
+      const pa = Math.max(decodedGridBytes[baseOff + a * 10 + 7], decodedGridBytes[baseOff + a * 10 + 8]);
+      const pb = Math.max(decodedGridBytes[baseOff + b * 10 + 7], decodedGridBytes[baseOff + b * 10 + 8]);
+      return pb - pa;
+    });
+  }
+  for (let slot = 0; slot < 6144; slot++) {
+    const nid = indices[slot];
+    currentSlotToNeuron[slot] = nid;
+    currentNeuronToSlot[nid] = slot;
+  }
+
+  const cols = 96, rows = 64, tileW = 8, tileH = 8;
+  const img = ctx.createImageData(cols * tileW, rows * tileH);
+  const px = img.data;
+  for (let slot = 0; slot < 6144; slot++) {
+    const nid = currentSlotToNeuron[slot];
+    const rec = getNeuronRecord(softCurrentLayer, nid);
+    let [r, g, bl] = colorForNeuron(rec, mode);
+    // Dim non-matching buckets if user clicked a bucket filter
+    if (softBucketFilter !== null && rec.bucket !== softBucketFilter) {
+      r = Math.round(r * 0.16); g = Math.round(g * 0.16); bl = Math.round(bl * 0.16);
+    }
+    const gx = (slot % cols) * tileW;
+    const gy = Math.floor(slot / cols) * tileH;
+    for (let dy = 0; dy < tileH - 1; dy++) {
+      const rowStart = ((gy + dy) * cols * tileW + gx) * 4;
+      for (let dx = 0; dx < tileW - 1; dx++) {
+        const p = rowStart + dx * 4;
+        px[p] = r; px[p + 1] = g; px[p + 2] = bl; px[p + 3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // Highlight pinned neuron with crisp white crosshair box
+  if (pinnedNeuronId !== null) {
+    const slot = currentNeuronToSlot[pinnedNeuronId];
+    const gx = (slot % cols) * tileW;
+    const gy = Math.floor(slot / cols) * tileH;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(gx - 1, gy - 1, tileW + 1, tileH + 1);
+  }
+}
+
+function renderNeuronInspector(rec, isPinned) {
+  const bucketObj = DATA.soft_atlas.layers[rec.layer].buckets.find(b => b.bucket_id === rec.bucket);
+  const bLabel = bucketObj ? bucketObj.label : `Bucket B${rec.bucket}`;
+  const domCols = ["#10b981", "#f43f5e", "#f59e0b"];
+  const taskCols = ["#38bdf8", "#a855f7", "#22c55e", "#f97316"];
+  document.getElementById("inspectorBody").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-size:18px;font-weight:800;color:#fff;">Layer ${rec.layer} · Neuron #${rec.neuron}</span>
+      <span class="badge">${isPinned ? "PINNED" : "LIVE HOVER"}</span>
+    </div>
+    <div style="margin-bottom:10px;color:#cbd5e1;">
+      <b>Within-Layer Bucket:</b> L${rec.layer}-B${String(rec.bucket).padStart(2,"0")} — <span style="color:#38bdf8;">${bLabel}</span><br/>
+      <span style="font-size:11.5px;color:var(--muted);">Owns 6,144 weights (W_gate[${rec.neuron}], W_up[${rec.neuron}], W_down[:,${rec.neuron}])</span>
+    </div>
+    <div style="margin-bottom:10px;">
+      <div style="font-size:11px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">Domain Soft Classification (Purity ${(rec.dp/100).toFixed(2)})</div>
+      <div style="font-size:12.5px;">Healthcare: <b style="color:#34d399;">${rec.p_hc}%</b> · Python: <b style="color:#fb7185;">${rec.p_py}%</b> · SQL: <b style="color:#fbbf24;">${rec.p_sql}%</b></div>
+      ${miniBar([rec.p_hc, rec.p_py, rec.p_sql], domCols)}
+    </div>
+    <div style="margin-bottom:10px;">
+      <div style="font-size:11px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">Task Soft Classification — Decision Boundary (Purity ${(rec.tp/100).toFixed(2)})</div>
+      <div style="font-size:12.5px;">Sum: <b style="color:#38bdf8;">${rec.p_sum}%</b> · Ext: <b style="color:#c084fc;">${rec.p_ext}%</b> · QA: <b style="color:#4ade80;">${rec.p_qa}%</b> · Gen: <b style="color:#fb923c;">${rec.p_gen}%</b></div>
+      ${miniBar([rec.p_sum, rec.p_ext, rec.p_qa, rec.p_gen], taskCols)}
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);border-top:1px solid #1e293b;padding-top:8px;">
+      CLI Lookup:<br/><code>uv run python scripts/inspect_neuron.py --layer ${rec.layer} --neuron ${rec.neuron}</code>
+    </div>
+  `;
+}
+
+function pinNeuronByInput() {
+  ensureDecodedGrid();
+  const val = parseInt(document.getElementById("gridFindNeuron").value, 10);
+  if (isNaN(val) || val < 0 || val > 6143) {
+    pinnedNeuronId = null;
+    drawNeuronGrid();
+    return;
+  }
+  pinnedNeuronId = val;
+  drawNeuronGrid();
+  renderNeuronInspector(getNeuronRecord(softCurrentLayer, val), true);
+}
+
+(function bindNeuronCanvasEvents() {
+  const canvas = document.getElementById("neuronGridCanvas");
+  if (!canvas) return;
+  const pickSlot = (e) => {
+    ensureDecodedGrid();
+    if (!decodedGridBytes) return null;
+    const rect = canvas.getBoundingClientRect();
+    const col = Math.max(0, Math.min(95, Math.floor(((e.clientX - rect.left) / rect.width) * 96)));
+    const row = Math.max(0, Math.min(63, Math.floor(((e.clientY - rect.top) / rect.height) * 64)));
+    return currentSlotToNeuron[row * 96 + col];
+  };
+  canvas.addEventListener("mousemove", (e) => {
+    const nid = pickSlot(e);
+    if (nid !== null) renderNeuronInspector(getNeuronRecord(softCurrentLayer, nid), nid === pinnedNeuronId);
+  });
+  canvas.addEventListener("click", (e) => {
+    const nid = pickSlot(e);
+    if (nid !== null) {
+      pinnedNeuronId = (pinnedNeuronId === nid) ? null : nid;
+      drawNeuronGrid();
+      renderNeuronInspector(getNeuronRecord(softCurrentLayer, nid), pinnedNeuronId === nid);
+    }
+  });
+})();
 
 function miniBar(vals, colors) {
   const segs = vals.map((v, i) => `<div style="width:${v}%;background:${colors[i]};height:100%;" title="${v}%"></div>`).join("");
@@ -974,21 +1230,26 @@ function renderSoftTab() {
 
 function clearBucketFilter() {
   softBucketFilter = null;
+  drawNeuronGrid();
   renderSoftNeuronsTable();
 }
 
 function selectBucketFilter(bid) {
   softBucketFilter = (softBucketFilter === bid) ? null : bid;
+  drawNeuronGrid();
   renderSoftNeuronsTable();
 }
 
 function renderSoftLayer(l) {
   softCurrentLayer = Math.max(0, Math.min(27, l));
   softBucketFilter = null;
+  pinnedNeuronId = null;
   document.getElementById("softLayerSlider").value = softCurrentLayer;
   document.getElementById("softLayerBadge").textContent = "Layer " + softCurrentLayer;
+  document.getElementById("neuronGridTitle").textContent = `Interactive Per-Neuron Color-Coded Atlas — Layer ${softCurrentLayer} (All 6,144 Individual Neurons)`;
   document.getElementById("softLayerTitle").textContent = `Layer ${softCurrentLayer} — ${DATA.soft_atlas.num_buckets_per_layer} Within-Layer Soft Functional Buckets`;
   document.getElementById("softNeuronsTitle").textContent = `Neuron-by-Neuron Soft Classification — Layer ${softCurrentLayer}`;
+  drawNeuronGrid();
 
   const info = DATA.soft_atlas.layers[softCurrentLayer];
   const domCols = ["#10b981", "#f43f5e", "#f59e0b"];
