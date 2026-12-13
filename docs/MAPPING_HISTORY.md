@@ -25,7 +25,8 @@ This file tracks **every initial requirement, new feature, scope modification, a
 | **MH-001** | `2026-12-13 14:12 IST` | Initial Request | Defined project vision for Selective Capability Unlearning (Retain Healthcare, Forget Python/SQL), Phase 1 Domain-vs-Task activation disentanglement analysis, dual unlearning tracks (Retraining & Weight-Space Programming), formal spec doc, and mapping history protocol. | `PROJECT_SPEC.md` (all sections), `MAPPING_HISTORY.md` (created) | Documented |
 | **MH-002** | `2026-12-13 14:17 IST` | Policy + Case Study Design | Reinforced mandatory default auto-logging to `MAPPING_HISTORY.md` on every discussed feature/change; added local hardware constraint (M1 MacBook Air, 16 GB RAM); researched and proposed open-weight SLM (`Qwen/Qwen2.5-1.5B-Instruct` + alternatives) and 2-layer open-access dataset suite for Domain × Task probing & Retain/Forget benchmarking. | `docs/CASE_STUDY_DESIGN.md`, `docs/PROJECT_SPEC.md`, `docs/MAPPING_HISTORY.md` | Superseded (Model Pick) |
 | **MH-003** | `2026-12-13 14:28 IST` | Model Lock-In + Prod Setup | Selected **`Qwen/Qwen3-1.7B`** as primary case study model; established production-grade folder hierarchy (`docs/`, `models/`, `data/`, `configs/`, `scripts/`, `src/slm_unlearn/`, `tests/`, `results/`); initialized `uv` dependency management; automated local model download and 2-layer dataset download/build pipeline. | `pyproject.toml`, `README.md`, `configs/*`, `scripts/*`, `src/slm_unlearn/*`, `tests/test_setup.py`, `docs/*` | Completed |
-| **MH-004** | `2026-12-13 14:52 IST` | Repo Naming + Phase 1 Execution & Interactive Visuals | Adopted **`weight-scalpel`** (`github.com/aitodayclub/weight-scalpel`) as repository name and connected GitHub remote; initiated Phase 1A quantitative baseline evaluation + Phase 1B mechanistic activation probing across all 720 `3×4` probes plus a 6-domain cross-domain Summarization contrast suite (Healthcare, Python, SQL, Finance, Retail Ops, Shakespeare); added relative scoring, Same-Task/Diff-Domain & Same-Domain/Diff-Task overlap % analysis, matrix-multiplication neuron contribution tracing, and an interactive HTML visualization dashboard. | `README.md`, `src/slm_unlearn/probing/*`, `src/slm_unlearn/eval/*`, `scripts/run_probing.py`, `scripts/run_baseline.py`, `results/activations/weight_scalpel_dashboard.html`, `docs/*` | In Progress |
+| **MH-004** | `2026-12-13 14:52 IST` | Repo Naming + Phase 1 Execution & Interactive Visuals | Adopted **`weight-scalpel`** (`github.com/aitodayclub/weight-scalpel`) as repository name and connected GitHub remote; initiated Phase 1B mechanistic activation probing across 720 `3×4` probes + 6-domain cross-domain Summarization contrast suite (Healthcare, Python, SQL, Finance, Retail Ops, Shakespeare), relative overlap % analysis, SwiGLU matrix tracing, and interactive HTML dashboard. | `README.md`, `src/weight_scalpel/probing/*`, `docs/*` | Superseded (Scope Split) |
+| **MH-005** | `2026-12-13 15:00 IST` | Strategic Stack Split & Refactor | Split project sequentially into two clean repositories: **Stage 1 (`27_SLM` / `weight-scalpel`)** focused 100% on Mechanistic Activation Investigation (Phase 1B only — renamed package to `weight_scalpel`, removed unlearning/1A eval code); **Stage 2 (`../28_SLM_Unlearn`)** created as sibling workspace containing all migrated unlearning specs, Retain/Forget benchmarks (864 examples), and Track A/B scaffolding. Executed full 750-probe + 15-showcase probing on `Qwen/Qwen3-1.7B` (M1 MPS `float16`) and generated interactive HTML dashboard & case study report. | `../28_SLM_Unlearn/*`, `pyproject.toml`, `README.md`, `configs/*`, `src/weight_scalpel/*`, `scripts/*`, `results/activations/*`, `tests/test_investigation.py`, `docs/*` | Completed |
 
 ---
 
@@ -146,5 +147,25 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Building `src/slm_unlearn/probing/` (activation capture hooks, SwiGLU matrix-contribution tracer, 6-domain contrast probes, overlap % & 2-way ANOVA analyzer, interactive HTML dashboard generator).
 - Building `src/slm_unlearn/eval/` (quantitative baseline evaluator for Healthcare Retain + Python/SQL Forget benchmarks).
 - Building CLI entrypoints `scripts/run_probing.py` and `scripts/run_baseline.py` and verification tests.
+
+---
+
+### [MH-005] Sequential Stack Split: `weight-scalpel` (Stage 1 Investigation) vs. `28_SLM_Unlearn` (Stage 2 Unlearning)
+
+- **Timestamp:** `2026-12-13 15:00 IST (+05:30)`
+- **Change Type:** `Architectural Scope Split & Full Codebase Refactor + Stage 1 Execution`
+- **Status:** `Completed (Verified via ruff & pytest)`
+
+#### User Request Captured
+1. **Stage 1 Scope Tightening (`27_SLM` / `weight-scalpel`):** Focus this repository **exclusively on Mechanistic Activation Investigation (Task 1B)**—analyzing which neurons, attention heads, and SwiGLU weight slices fire across domains and tasks, relative overlap %, and interactive HTML visualization. Do **not** include Phase 1A unlearning baselines or Phase 2 unlearning code here.
+2. **Stage 2 Separation (`../28_SLM_Unlearn`):** Create a dedicated sibling directory `28_SLM_Unlearn` and migrate all unlearning-related documentation, configs, held-out Retain/Forget benchmarks, and unlearning code scaffolding there so the two stages build sequentially in stack-flow order.
+3. **Full Refactor:** Update `README.md`, `pyproject.toml`, configs, package modules, scripts, tests, and `docs/` cleanly to reflect Stage 1's pure investigation focus.
+
+#### Mapping to Project Artifacts
+- Created sibling workspace `/Users/whitetiger/Desktop/WhiteTiger/17_projects/28_SLM_Unlearn/` and migrated `UNLEARNING_SPEC.md`, `MAPPING_HISTORY.md`, `configs/benchmarks.yaml`, `864` pre-built Retain/Forget benchmark JSONLs, and `src/slm_unlearn/{eval,unlearning}/` stubs.
+- Refactored `27_SLM` package cleanly from `slm_unlearn` to **`weight_scalpel`** (`pyproject.toml` name `weight-scalpel`, `src/weight_scalpel/`), replaced `configs/datasets.yaml` with probe-only `configs/probes.yaml`, and replaced `scripts/prepare_datasets.py` with `scripts/prepare_probes.py`.
+- Rewrote [`README.md`](../README.md), [`PROJECT_SPEC.md`](./PROJECT_SPEC.md) (`v0.4.0`), and [`CASE_STUDY_DESIGN.md`](./CASE_STUDY_DESIGN.md) (`v0.3.0`) to reflect pure Stage 1 investigation.
+- Switched `configs/model.yaml` to Apple M1 native `float16` (2× faster than `bfloat16` on M1 MPS, finite verified) and executed full Stage 1 mechanistic probing (`scripts/run_probing.py`) across `720` Domain × Task probes + `30` Finance/Retail/Shakespeare contrast probes + `15` live Q→A SwiGLU matrix traces.
+- Generated [`results/activations/weight_scalpel_dashboard.html`](../results/activations/weight_scalpel_dashboard.html), [`results/activations/CASE_STUDY_REPORT.md`](../results/activations/CASE_STUDY_REPORT.md), [`results/activations/probing_report.json`](../results/activations/probing_report.json), and [`results/activations/neuron_masks.npz`](../results/activations/neuron_masks.npz) (`13,745` Python-Exclusive, `44,730` Healthcare-Exclusive, `23,092` SQL-Exclusive, `26,692` Shared Task/Skill neurons).
 
 ---

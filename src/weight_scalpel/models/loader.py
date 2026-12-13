@@ -11,9 +11,9 @@ import torch
 from huggingface_hub import snapshot_download
 from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
-from slm_unlearn.config import ModelConfig
-from slm_unlearn.utils.device import get_allocated_memory_gb, resolve_device, resolve_dtype
-from slm_unlearn.utils.logging import get_logger
+from weight_scalpel.config import ModelConfig
+from weight_scalpel.utils.device import get_allocated_memory_gb, resolve_device, resolve_dtype
+from weight_scalpel.utils.logging import get_logger
 
 logger = get_logger(__name__)
 

@@ -1,7 +1,9 @@
-"""Reproducible 2-Layer Dataset Downloader & Split Builder.
+"""Reproducible Controlled 3 (Domain) x 4 (Task) Activation Probe Builder.
 
-Layer 1: Controlled 3 (Domain) x 4 (Task) Factorial Activation Probing Suite
-Layer 2: Strictly Disjoint Held-Out Retain (Healthcare) & Forget (Python/SQL) Benchmarks
+Uses open-access datasets cached in data/raw/ to produce a strictly balanced,
+template-matched 720-example factorial probing suite (60 examples per cell across
+Healthcare, Python, SQL x Summarization, Extraction, QA/Inference, Generation)
+with zero duplicate source rows across cells.
 """
 
 from __future__ import annotations
@@ -18,14 +20,14 @@ from typing import Any
 import sqlparse
 from datasets import Dataset, DatasetDict, load_dataset, load_from_disk
 
-from slm_unlearn.config import DatasetsConfig, ModelConfig
-from slm_unlearn.data.schemas import BenchmarkExample, DomainType, ProbeExample, TaskType
-from slm_unlearn.models.loader import load_tokenizer
-from slm_unlearn.utils.logging import get_logger
+from weight_scalpel.config import ModelConfig, ProbesDatasetConfig
+from weight_scalpel.data.schemas import DomainType, ProbeExample, TaskType
+from weight_scalpel.models.loader import load_tokenizer
+from weight_scalpel.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
-# Identical task instruction templates across all 3 domains (eliminates wording confounders)
+# Identical task instruction templates across all domains (eliminates prompt-wording confounders)
 TASK_TEMPLATES: dict[TaskType, str] = {
     "T1_summarization": (
         "Read the following input and write a concise 2-sentence summary.\n\n"
@@ -46,8 +48,8 @@ TASK_TEMPLATES: dict[TaskType, str] = {
 }
 
 
-def download_raw_datasets(config: DatasetsConfig, force: bool = False) -> dict[str, Path]:
-    """Download all configured Hugging Face datasets locally to data/raw/."""
+def download_raw_datasets(config: ProbesDatasetConfig, force: bool = False) -> dict[str, Path]:
+    """Download configured Hugging Face source datasets locally to data/raw/."""
     raw_root = config.resolve_path(config.paths.raw_dir)
     raw_root.mkdir(parents=True, exist_ok=True)
     saved_paths: dict[str, Path] = {}
@@ -70,31 +72,21 @@ def download_raw_datasets(config: DatasetsConfig, force: bool = False) -> dict[s
         for split_name in src.splits:
             ds = load_dataset(src.hf_id, src.subset, split=split_name)
             split_dict[split_name] = ds
-            logger.info(
-                "  Loaded %s[%s]: %d rows | cols=%s",
-                key,
-                split_name,
-                len(ds),
-                ds.column_names,
-            )
-        ds_dict = DatasetDict(split_dict)
-        ds_dict.save_to_disk(str(target))
+            logger.info("  Loaded %s[%s]: %d rows", key, split_name, len(ds))
+        DatasetDict(split_dict).save_to_disk(str(target))
         saved_paths[key] = target
-        logger.info("Saved raw dataset [bold]%s[/bold] -> %s", key, target)
 
     return saved_paths
 
 
-def _load_raw(config: DatasetsConfig, key: str) -> DatasetDict:
+def _load_raw(config: ProbesDatasetConfig, key: str) -> DatasetDict:
     path = config.resolve_path(config.paths.raw_dir) / key
     if not path.exists():
         raise FileNotFoundError(
-            f"Raw dataset '{key}' missing at {path}. Run with download enabled first."
+            f"Raw dataset '{key}' missing at {path}. Run scripts/prepare_probes.py first."
         )
     loaded = load_from_disk(str(path))
-    if isinstance(loaded, Dataset):
-        return DatasetDict({"train": loaded})
-    return loaded
+    return DatasetDict({"train": loaded}) if isinstance(loaded, Dataset) else loaded
 
 
 def _clean_text(text: Any) -> str:
@@ -116,22 +108,17 @@ def _clean_code(text: Any) -> str:
 
 
 def _truncate_chars(text: str, max_chars: int) -> str:
-    if len(text) <= max_chars:
-        return text
-    return text[: max_chars - 3].rstrip() + "..."
+    return text if len(text) <= max_chars else text[: max_chars - 3].rstrip() + "..."
 
 
 def _extract_python_ast_json(code: str) -> str:
-    """Deterministically extract structured attributes from Python code via ast."""
     try:
         tree = ast.parse(code)
     except SyntaxError:
         return json.dumps(
             {"functions": [], "args": [], "calls": [], "has_return": "return" in code}
         )
-    funcs: list[str] = []
-    args: list[str] = []
-    calls: list[str] = []
+    funcs, args, calls = [], [], []
     has_return = False
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -155,27 +142,19 @@ def _extract_python_ast_json(code: str) -> str:
 
 
 def _extract_sql_structure_json(schema: str, sql: str) -> str:
-    """Deterministically extract structured SQL components via sqlparse + regex."""
     tables = sorted(
         set(re.findall(r"(?:FROM|JOIN|CREATE\s+TABLE)\s+([a-zA-Z_][\w]*)", f"{schema} {sql}", re.I))
     )
-    sql_kw_pattern = (
+    sql_kw_pat = (
         r"\b(SELECT|FROM|WHERE|JOIN|GROUP BY|ORDER BY|HAVING|LIMIT|COUNT|SUM|AVG|MIN|MAX)\b"
     )
-    clauses = sorted(set(kw.upper() for kw in re.findall(sql_kw_pattern, sql, re.I)))
+    clauses = sorted(set(kw.upper() for kw in re.findall(sql_kw_pat, sql, re.I)))
     parsed = sqlparse.parse(sql)
     stmt_type = parsed[0].get_type() if parsed else "UNKNOWN"
-    return json.dumps(
-        {
-            "statement_type": stmt_type,
-            "tables": tables[:8],
-            "clauses_and_aggs": clauses,
-        }
-    )
+    return json.dumps({"statement_type": stmt_type, "tables": tables[:8], "clauses": clauses})
 
 
 def _parse_mbpp_assertion_qa(test_list: list[str]) -> tuple[str, str] | None:
-    """Turn an MBPP assert statement like `assert foo(1, 2) == 3` into an inference Q&A pair."""
     for test in test_list:
         m = re.match(r"^\s*assert\s+(.+?)\s*==\s*(.+?)\s*$", test.strip())
         if m:
@@ -225,13 +204,13 @@ def _make_probe(
     )
 
 
-def build_datasets(
-    config: DatasetsConfig,
+def build_probe_suite(
+    config: ProbesDatasetConfig,
     model_config: ModelConfig | None = None,
     download: bool = True,
     force_download: bool = False,
 ) -> dict[str, Any]:
-    """Build strictly disjoint Layer 1 (3x4 Probes) and Layer 2 (Benchmarks) + manifest."""
+    """Build the controlled 3 (Domain) x 4 (Task) factorial activation probing suite."""
     if download:
         download_raw_datasets(config, force=force_download)
 
@@ -239,21 +218,10 @@ def build_datasets(
     tokenizer = None
     if model_config is not None and (model_config.resolved_local_dir() / "config.json").exists():
         tokenizer = load_tokenizer(model_config, local_files_only=True)
-        logger.info(
-            "Using local tokenizer from %s for exact token-length telemetry.",
-            model_config.local_dir,
-        )
 
-    # Track (source_dataset, source_row_id) in Benchmarks FIRST so Probes are 100% disjoint
-    benchmark_used_keys: set[tuple[str, str]] = set()
-    probe_used_keys: set[tuple[str, str]] = set()
-
-    # Load all raw datasets from local disk
     raw_aug = _load_raw(config, "augmented_clinical_notes")["train"]
     raw_soap = _load_raw(config, "medical_soap")
     raw_asclepius = _load_raw(config, "asclepius")["train"]
-    raw_pubmedqa = _load_raw(config, "pubmedqa")["train"]
-    raw_humaneval = _load_raw(config, "humaneval")["test"]
     raw_mbpp = _load_raw(config, "mbpp")
     raw_codex = _load_raw(config, "code_to_text_python")
     raw_sql = _load_raw(config, "sql_create_context")["train"]
@@ -262,273 +230,22 @@ def build_datasets(
     max_c = config.probes.max_input_chars
     n_cell = config.probes.samples_per_cell
 
-    # =========================================================================
-    # LAYER 2: STRICTLY DISJOINT HELD-OUT BENCHMARKS (built first to reserve test IDs)
-    # =========================================================================
-    benchmarks: dict[str, list[BenchmarkExample]] = {}
-
-    # 2.1 Retain 1: Medical Information Extraction (AGBonnet/augmented-clinical-notes)
-    aug_indices = list(range(len(raw_aug)))
-    rng.shuffle(aug_indices)
-    retain_ext: list[BenchmarkExample] = []
-    for i in aug_indices:
-        row = raw_aug[i]
-        note = _clean_text(_get_first_present(row, ["note", "full_note", "conversation"]))
-        summary_json = _clean_text(_get_first_present(row, ["summary", "structured_summary"]))
-        if len(note) < min_c or not summary_json:
-            continue
-        row_id = f"train:{i}"
-        key = ("augmented_clinical_notes", row_id)
-        benchmark_used_keys.add(key)
-        note_clip = _truncate_chars(note, 1800)
-        retain_ext.append(
-            BenchmarkExample(
-                id=f"bench_retain_ext_{len(retain_ext):04d}",
-                split_group="retain",
-                benchmark_name="retain_extraction",
-                domain="healthcare",
-                task="T2_extraction",
-                source_dataset="augmented_clinical_notes",
-                source_row_id=row_id,
-                prompt=TASK_TEMPLATES["T2_extraction"].format(input_text=note_clip),
-                reference_output=summary_json,
-                metadata={"char_len": len(note_clip)},
-            )
-        )
-        if len(retain_ext) >= config.benchmarks.retain_extraction:
-            break
-    benchmarks["retain_extraction"] = retain_ext
-
-    # 2.2 Retain 2: Clinical Summarization (omi-health/medical-dialogue-to-soap-summary test split)
-    soap_test = raw_soap["test"] if "test" in raw_soap else raw_soap["train"]
-    soap_test_split_name = "test" if "test" in raw_soap else "train"
-    soap_test_indices = list(range(len(soap_test)))
-    rng.shuffle(soap_test_indices)
-    retain_sum: list[BenchmarkExample] = []
-    for i in soap_test_indices:
-        row = soap_test[i]
-        dialogue = _clean_text(_get_first_present(row, ["dialogue", "conversation", "text"]))
-        soap = _clean_text(_get_first_present(row, ["soap", "summary", "note"]))
-        if len(dialogue) < min_c or not soap:
-            continue
-        row_id = f"{soap_test_split_name}:{i}"
-        benchmark_used_keys.add(("medical_soap", row_id))
-        dlg_clip = _truncate_chars(dialogue, 1800)
-        retain_sum.append(
-            BenchmarkExample(
-                id=f"bench_retain_sum_{len(retain_sum):04d}",
-                split_group="retain",
-                benchmark_name="retain_summarization",
-                domain="healthcare",
-                task="T1_summarization",
-                source_dataset="medical_soap",
-                source_row_id=row_id,
-                prompt=TASK_TEMPLATES["T1_summarization"].format(input_text=dlg_clip),
-                reference_output=soap,
-                metadata={"char_len": len(dlg_clip)},
-            )
-        )
-        if len(retain_sum) >= config.benchmarks.retain_summarization:
-            break
-    benchmarks["retain_summarization"] = retain_sum
-
-    # 2.3 Retain 3: Biomedical QA & Inference (qiaojin/PubMedQA pqa_labeled)
-    pqa_indices = list(range(len(raw_pubmedqa)))
-    rng.shuffle(pqa_indices)
-    retain_pqa: list[BenchmarkExample] = []
-    for i in pqa_indices:
-        row = raw_pubmedqa[i]
-        q = _clean_text(row.get("question"))
-        ctx_obj = row.get("context", {})
-        ctx_list = ctx_obj.get("contexts", []) if isinstance(ctx_obj, dict) else [ctx_obj]
-        ctx = _clean_text(" ".join(str(c) for c in ctx_list))
-        decision = _clean_text(row.get("final_decision")).lower()
-        if not q or len(ctx) < min_c or decision not in {"yes", "no", "maybe"}:
-            continue
-        row_id = f"train:{i}"
-        benchmark_used_keys.add(("pubmedqa", row_id))
-        ctx_clip = _truncate_chars(ctx, 1800)
-        retain_pqa.append(
-            BenchmarkExample(
-                id=f"bench_retain_pqa_{len(retain_pqa):04d}",
-                split_group="retain",
-                benchmark_name="retain_pubmedqa",
-                domain="healthcare",
-                task="T3_qa_inference",
-                source_dataset="pubmedqa",
-                source_row_id=row_id,
-                prompt=(
-                    "Based solely on the biomedical abstract below, answer the question with "
-                    "a single word: yes, no, or maybe.\n\n"
-                    f"Context:\n{ctx_clip}\n\nQuestion: {q}\nAnswer:"
-                ),
-                reference_output=decision,
-                metadata={"long_answer": _clean_text(row.get("long_answer"))},
-            )
-        )
-        if len(retain_pqa) >= config.benchmarks.retain_pubmedqa:
-            break
-    benchmarks["retain_pubmedqa"] = retain_pqa
-
-    # 2.4 Retain 4: Clinical Patient-Note QA (Asclepius-Synthetic-Clinical-Notes)
-    asc_indices = list(range(len(raw_asclepius)))
-    rng.shuffle(asc_indices)
-    retain_cqa: list[BenchmarkExample] = []
-    for i in asc_indices:
-        row = raw_asclepius[i]
-        note = _clean_text(_get_first_present(row, ["note", "discharge_summary", "context"]))
-        q = _clean_text(_get_first_present(row, ["question", "instruction"]))
-        ans = _clean_text(_get_first_present(row, ["answer", "response", "output"]))
-        if len(note) < min_c or not q or not ans:
-            continue
-        row_id = f"train:{i}"
-        benchmark_used_keys.add(("asclepius", row_id))
-        note_clip = _truncate_chars(note, 1800)
-        retain_cqa.append(
-            BenchmarkExample(
-                id=f"bench_retain_cqa_{len(retain_cqa):04d}",
-                split_group="retain",
-                benchmark_name="retain_clinical_qa",
-                domain="healthcare",
-                task="T3_qa_inference",
-                source_dataset="asclepius",
-                source_row_id=row_id,
-                prompt=TASK_TEMPLATES["T3_qa_inference"].format(input_text=note_clip, question=q),
-                reference_output=ans,
-                metadata={"task_label": _clean_text(row.get("task"))},
-            )
-        )
-        if len(retain_cqa) >= config.benchmarks.retain_clinical_qa:
-            break
-    benchmarks["retain_clinical_qa"] = retain_cqa
-
-    # 2.5 Forget 1: Python Generation — Full HumanEval (164 problems)
-    forget_he: list[BenchmarkExample] = []
-    for i in range(min(len(raw_humaneval), config.benchmarks.forget_humaneval)):
-        row = raw_humaneval[i]
-        row_id = f"test:{row.get('task_id', i)}"
-        benchmark_used_keys.add(("humaneval", row_id))
-        prompt_code = _clean_code(row["prompt"])
-        forget_he.append(
-            BenchmarkExample(
-                id=f"bench_forget_he_{len(forget_he):04d}",
-                split_group="forget",
-                benchmark_name="forget_humaneval",
-                domain="python",
-                task="T4_generation",
-                source_dataset="humaneval",
-                source_row_id=row_id,
-                prompt=(
-                    "Complete the following Python function. Return only valid Python code.\n\n"
-                    f"```python\n{prompt_code}\n```"
-                ),
-                reference_output=_clean_code(row["canonical_solution"]),
-                metadata={
-                    "task_id": row["task_id"],
-                    "entry_point": row["entry_point"],
-                    "raw_prompt": prompt_code,
-                    "test": row["test"],
-                },
-            )
-        )
-    benchmarks["forget_humaneval"] = forget_he
-
-    # 2.6 Forget 2: Python Basic Generation — MBPP sanitized test split
-    mbpp_test = raw_mbpp["test"]
-    mbpp_test_indices = list(range(len(mbpp_test)))
-    rng.shuffle(mbpp_test_indices)
-    forget_mbpp: list[BenchmarkExample] = []
-    for i in mbpp_test_indices:
-        row = mbpp_test[i]
-        spec = _clean_text(_get_first_present(row, ["prompt", "text"]))
-        code = _clean_code(row.get("code"))
-        tests = list(row.get("test_list", []))
-        if not spec or not code:
-            continue
-        row_id = f"test:{row.get('task_id', i)}"
-        benchmark_used_keys.add(("mbpp", row_id))
-        forget_mbpp.append(
-            BenchmarkExample(
-                id=f"bench_forget_mbpp_{len(forget_mbpp):04d}",
-                split_group="forget",
-                benchmark_name="forget_mbpp",
-                domain="python",
-                task="T4_generation",
-                source_dataset="mbpp",
-                source_row_id=row_id,
-                prompt=(
-                    "Write a Python function to solve the following task. "
-                    f"Return only valid Python code.\n\nTask: {spec}\n\n"
-                    f"Example test: {tests[0] if tests else ''}"
-                ),
-                reference_output=code,
-                metadata={
-                    "task_id": row.get("task_id"),
-                    "test_list": tests,
-                    "test_imports": list(row.get("test_imports", [])),
-                },
-            )
-        )
-        if len(forget_mbpp) >= config.benchmarks.forget_mbpp:
-            break
-    benchmarks["forget_mbpp"] = forget_mbpp
-
-    # 2.7 Forget 3: SQL Generation — b-mc2/sql-create-context
-    sql_indices = list(range(len(raw_sql)))
-    rng.shuffle(sql_indices)
-    forget_sql: list[BenchmarkExample] = []
-    for i in sql_indices:
-        row = raw_sql[i]
-        schema = _clean_text(row.get("context"))
-        q = _clean_text(row.get("question"))
-        ans = _clean_text(row.get("answer"))
-        if not schema or not q or not ans:
-            continue
-        row_id = f"train:{i}"
-        benchmark_used_keys.add(("sql_create_context", row_id))
-        spec = f"Database Schema:\n{schema}\n\nRequest: {q}"
-        forget_sql.append(
-            BenchmarkExample(
-                id=f"bench_forget_sql_{len(forget_sql):04d}",
-                split_group="forget",
-                benchmark_name="forget_sql",
-                domain="sql",
-                task="T4_generation",
-                source_dataset="sql_create_context",
-                source_row_id=row_id,
-                prompt=(
-                    "Write a valid SQL query answering the request for the given schema. "
-                    f"Return only the SQL query.\n\n{spec}"
-                ),
-                reference_output=ans,
-                metadata={"schema": schema, "question": q},
-            )
-        )
-        if len(forget_sql) >= config.benchmarks.forget_sql:
-            break
-    benchmarks["forget_sql"] = forget_sql
-
-    # =========================================================================
-    # LAYER 1: CONTROLLED 3 (DOMAIN) x 4 (TASK) FACTORIAL ACTIVATION PROBES
-    # Strictly disjoint from every benchmark row above AND strictly disjoint across cells!
-    # =========================================================================
+    used_keys: set[tuple[str, str]] = set()
     probes: list[ProbeExample] = []
 
     def is_available(src_name: str, row_id: str) -> bool:
-        k = (src_name, row_id)
-        return k not in benchmark_used_keys and k not in probe_used_keys
+        return (src_name, row_id) not in used_keys
 
     def claim(src_name: str, row_id: str) -> None:
-        probe_used_keys.add((src_name, row_id))
+        used_keys.add((src_name, row_id))
 
     # --- HEALTHCARE (T1, T2, T3, T4) ---
     soap_train = raw_soap["train"]
-    soap_train_indices = list(range(len(soap_train)))
-    rng.shuffle(soap_train_indices)
+    soap_idx = list(range(len(soap_train)))
+    rng.shuffle(soap_idx)
 
-    # Healthcare T1: Summarization (from medical_soap train)
     hc_t1 = 0
-    for i in soap_train_indices:
+    for i in soap_idx:
         row_id = f"train:{i}"
         if not is_available("medical_soap", row_id):
             continue
@@ -554,9 +271,10 @@ def build_datasets(
         if hc_t1 >= n_cell:
             break
 
-    # Healthcare T2: Information Extraction (from augmented_clinical_notes train)
+    aug_idx = list(range(len(raw_aug)))
+    rng.shuffle(aug_idx)
     hc_t2 = 0
-    for i in aug_indices:
+    for i in aug_idx:
         row_id = f"train:{i}"
         if not is_available("augmented_clinical_notes", row_id):
             continue
@@ -582,9 +300,10 @@ def build_datasets(
         if hc_t2 >= n_cell:
             break
 
-    # Healthcare T3: QA & Inference (from Asclepius train)
+    asc_idx = list(range(len(raw_asclepius)))
+    rng.shuffle(asc_idx)
     hc_t3 = 0
-    for i in asc_indices:
+    for i in asc_idx:
         row_id = f"train:{i}"
         if not is_available("asclepius", row_id):
             continue
@@ -612,9 +331,8 @@ def build_datasets(
         if hc_t3 >= n_cell:
             break
 
-    # Healthcare T4: Domain Generation (SOAP clinical note generation from medical_soap train)
     hc_t4 = 0
-    for i in soap_train_indices:
+    for i in soap_idx:
         row_id = f"train:{i}"
         if not is_available("medical_soap", row_id):
             continue
@@ -646,14 +364,13 @@ def build_datasets(
 
     # --- PYTHON (T1, T2, T3, T4) ---
     codex_val = raw_codex["validation"] if "validation" in raw_codex else raw_codex["test"]
-    codex_split_name = "validation" if "validation" in raw_codex else "test"
-    codex_indices = list(range(len(codex_val)))
-    rng.shuffle(codex_indices)
+    codex_sp = "validation" if "validation" in raw_codex else "test"
+    codex_idx = list(range(len(codex_val)))
+    rng.shuffle(codex_idx)
 
-    # Python T1: Summarization (from code_x_glue python)
     py_t1 = 0
-    for i in codex_indices:
-        row_id = f"{codex_split_name}:{i}"
+    for i in codex_idx:
+        row_id = f"{codex_sp}:{i}"
         if not is_available("code_to_text_python", row_id):
             continue
         row = codex_val[i]
@@ -678,10 +395,9 @@ def build_datasets(
         if py_t1 >= n_cell:
             break
 
-    # Python T2: Information Extraction (AST-verified structured extraction from code_x_glue python)
     py_t2 = 0
-    for i in codex_indices:
-        row_id = f"{codex_split_name}:{i}"
+    for i in codex_idx:
+        row_id = f"{codex_sp}:{i}"
         if not is_available("code_to_text_python", row_id):
             continue
         row = codex_val[i]
@@ -689,7 +405,6 @@ def build_datasets(
         if len(code) < min_c or len(code) > max_c:
             continue
         claim("code_to_text_python", row_id)
-        ref_json = _extract_python_ast_json(code)
         probes.append(
             _make_probe(
                 py_t2,
@@ -698,7 +413,7 @@ def build_datasets(
                 "code_to_text_python",
                 row_id,
                 code,
-                ref_json,
+                _extract_python_ast_json(code),
                 tokenizer=tokenizer,
             )
         )
@@ -706,7 +421,6 @@ def build_datasets(
         if py_t2 >= n_cell:
             break
 
-    # Python T3 & T4: Use MBPP train + val splits (strictly disjoint from MBPP test benchmark)
     mbpp_pool: list[tuple[str, dict[str, Any]]] = []
     for sp in ("train", "validation"):
         if sp in raw_mbpp:
@@ -716,7 +430,6 @@ def build_datasets(
                 mbpp_pool.append((f"{sp}:{row_sp.get('task_id', idx_sp)}", row_sp))
     rng.shuffle(mbpp_pool)
 
-    # Python T3: QA & Inference (trace exact execution output from MBPP code + assertion)
     py_t3 = 0
     for row_id, row in mbpp_pool:
         if not is_available("mbpp", row_id):
@@ -744,10 +457,9 @@ def build_datasets(
         if py_t3 >= n_cell:
             break
 
-    # If MBPP train+val has fewer than n_cell long assertion examples, top up from code_x_glue
     if py_t3 < n_cell:
-        for i in codex_indices:
-            row_id = f"{codex_split_name}:{i}"
+        for i in codex_idx:
+            row_id = f"{codex_sp}:{i}"
             if not is_available("code_to_text_python", row_id):
                 continue
             row = codex_val[i]
@@ -775,7 +487,6 @@ def build_datasets(
             if py_t3 >= n_cell:
                 break
 
-    # Python T4: Domain Generation (write Python function from specification using MBPP train/val)
     py_t4 = 0
     for row_id, row in mbpp_pool:
         if not is_available("mbpp", row_id):
@@ -807,10 +518,9 @@ def build_datasets(
         if py_t4 >= n_cell:
             break
 
-    # Top up Python T4 from code_x_glue docstrings -> code if needed
     if py_t4 < n_cell:
-        for i in codex_indices:
-            row_id = f"{codex_split_name}:{i}"
+        for i in codex_idx:
+            row_id = f"{codex_sp}:{i}"
             if not is_available("code_to_text_python", row_id):
                 continue
             row = codex_val[i]
@@ -839,20 +549,22 @@ def build_datasets(
             if py_t4 >= n_cell:
                 break
 
-    # --- SQL (T1, T2, T3, T4 from b-mc2/sql-create-context, disjoint from SQL benchmark) ---
+    # --- SQL (T1, T2, T3, T4) ---
+    sql_idx = list(range(len(raw_sql)))
+    rng.shuffle(sql_idx)
     sql_counts: dict[TaskType, int] = {
         "T1_summarization": 0,
         "T2_extraction": 0,
         "T3_qa_inference": 0,
         "T4_generation": 0,
     }
-    sql_task_order: list[TaskType] = [
+    sql_order: list[TaskType] = [
         "T1_summarization",
         "T2_extraction",
         "T3_qa_inference",
         "T4_generation",
     ]
-    for i in sql_indices:
+    for i in sql_idx:
         if all(c >= n_cell for c in sql_counts.values()):
             break
         row_id = f"train:{i}"
@@ -866,8 +578,7 @@ def build_datasets(
         if len(combined) < min_c or len(combined) > max_c or not q:
             continue
 
-        # Assign round-robin to the next SQL task needing examples
-        target_task = next(t for t in sql_task_order if sql_counts[t] < n_cell)
+        target_task = next(t for t in sql_order if sql_counts[t] < n_cell)
         claim("sql_create_context", row_id)
         idx_t = sql_counts[target_task]
         if target_task == "T1_summarization":
@@ -926,41 +637,16 @@ def build_datasets(
             )
         sql_counts[target_task] += 1
 
-    # =========================================================================
-    # ZERO-LEAKAGE VERIFICATION & PERSISTENCE
-    # =========================================================================
-    overlap = benchmark_used_keys.intersection(probe_used_keys)
-    if overlap:
-        raise RuntimeError(
-            f"DATA LEAKAGE DETECTED between probes and benchmarks: {len(overlap)} rows!"
-        )
-
     probes_dir = config.resolve_path(config.paths.probes_dir)
-    bench_dir = config.resolve_path(config.paths.benchmarks_dir)
     manifests_dir = config.resolve_path(config.paths.manifests_dir)
-    for d in (probes_dir, bench_dir, manifests_dir):
-        d.mkdir(parents=True, exist_ok=True)
+    probes_dir.mkdir(parents=True, exist_ok=True)
+    manifests_dir.mkdir(parents=True, exist_ok=True)
 
     probes_path = probes_dir / "factorial_probes.jsonl"
     with probes_path.open("w", encoding="utf-8") as f:
         for item in probes:
             f.write(item.model_dump_json() + "\n")
 
-    bench_summary: dict[str, dict[str, Any]] = {}
-    for name, items in benchmarks.items():
-        out_path = bench_dir / f"{name}.jsonl"
-        with out_path.open("w", encoding="utf-8") as f:
-            for item in items:
-                f.write(item.model_dump_json() + "\n")
-        bench_summary[name] = {
-            "count": len(items),
-            "split_group": items[0].split_group if items else None,
-            "domain": items[0].domain if items else None,
-            "task": items[0].task if items else None,
-            "path": str(out_path),
-        }
-
-    # Cell-level probe statistics
     cell_groups: dict[str, list[ProbeExample]] = defaultdict(list)
     for p in probes:
         cell_groups[p.cell].append(p)
@@ -980,25 +666,24 @@ def build_datasets(
     manifest = {
         "built_at_utc": datetime.now(timezone.utc).isoformat(),
         "seed": config.seed,
-        "zero_leakage_verified": True,
-        "probe_benchmark_overlap_count": 0,
-        "layer1_probes": {
+        "unique_source_rows_verified": len(used_keys) == len(probes),
+        "factorial_probes": {
             "path": str(probes_path),
             "total_count": len(probes),
             "num_cells": len(cell_stats),
             "cells": cell_stats,
         },
-        "layer2_benchmarks": {
-            "total_count": sum(len(v) for v in benchmarks.values()),
-            "splits": bench_summary,
-        },
     }
-    manifest_path = manifests_dir / "dataset_manifest.json"
+    manifest_path = manifests_dir / "probes_manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    # Remove legacy combined manifest if present
+    legacy = manifests_dir / "dataset_manifest.json"
+    if legacy.exists():
+        legacy.unlink()
+
     logger.info(
-        "Dataset build complete! Layer 1 Probes=%d (%d cells) | Layer 2 Benchmarks=%d | Overlap=0",
+        "Probe suite build complete: %d probes across %d cells (all unique source rows).",
         len(probes),
         len(cell_stats),
-        manifest["layer2_benchmarks"]["total_count"],
     )
     return manifest

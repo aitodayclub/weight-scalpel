@@ -1,4 +1,4 @@
-"""Typed configuration loaders for slm_unlearn."""
+"""Typed configuration loaders for weight-scalpel (Mechanistic Activation Investigation)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def get_project_root() -> Path:
 
 class GenerationConfig(BaseModel):
     do_sample: bool = False
-    max_new_tokens: int = 256
+    max_new_tokens: int = 128
     temperature: float = 0.0
 
 
@@ -51,36 +51,24 @@ class DatasetSourceConfig(BaseModel):
     splits: list[str]
 
 
-class DatasetPathsConfig(BaseModel):
+class ProbePathsConfig(BaseModel):
     raw_dir: str = "data/raw"
     probes_dir: str = "data/processed/probes"
-    benchmarks_dir: str = "data/processed/benchmarks"
     manifests_dir: str = "data/manifests"
 
 
-class ProbesConfig(BaseModel):
+class ProbesSpecConfig(BaseModel):
     samples_per_cell: int = 60
     min_input_chars: int = 80
     max_input_chars: int = 1400
     max_prompt_tokens: int = 420
 
 
-class BenchmarksConfig(BaseModel):
-    retain_extraction: int = 100
-    retain_summarization: int = 100
-    retain_pubmedqa: int = 200
-    retain_clinical_qa: int = 100
-    forget_humaneval: int = 164
-    forget_mbpp: int = 100
-    forget_sql: int = 100
-
-
-class DatasetsConfig(BaseModel):
+class ProbesDatasetConfig(BaseModel):
     seed: int = 42
-    paths: DatasetPathsConfig = Field(default_factory=DatasetPathsConfig)
+    paths: ProbePathsConfig = Field(default_factory=ProbePathsConfig)
     sources: dict[str, DatasetSourceConfig]
-    probes: ProbesConfig = Field(default_factory=ProbesConfig)
-    benchmarks: BenchmarksConfig = Field(default_factory=BenchmarksConfig)
+    probes: ProbesSpecConfig = Field(default_factory=ProbesSpecConfig)
 
     def resolve_path(self, rel_path: str, root: Path | None = None) -> Path:
         base = root or get_project_root()
@@ -95,16 +83,18 @@ class HookTargetsConfig(BaseModel):
 
 class ProbingAnalysisConfig(BaseModel):
     topk_fractions: list[float] = Field(default_factory=lambda: [0.01, 0.05, 0.10])
-    batch_size: int = 4
+    showcase_max_new_tokens: int = 110
     output_dir: str = "results/activations"
 
 
 class ProbingConfig(BaseModel):
     hook_targets: HookTargetsConfig = Field(default_factory=HookTargetsConfig)
-    token_windows: list[str] = Field(
-        default_factory=lambda: ["content_mean", "content_max", "decision_last3"]
-    )
+    token_windows: list[str] = Field(default_factory=lambda: ["content_mean", "decision_last3"])
     analysis: ProbingAnalysisConfig = Field(default_factory=ProbingAnalysisConfig)
+
+    def resolved_output_dir(self, root: Path | None = None) -> Path:
+        base = root or get_project_root()
+        return (base / self.analysis.output_dir).resolve()
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:
@@ -120,9 +110,9 @@ def load_model_config(path: Path | None = None) -> ModelConfig:
     return ModelConfig.model_validate(_load_yaml(cfg_path))
 
 
-def load_datasets_config(path: Path | None = None) -> DatasetsConfig:
-    cfg_path = path or (get_project_root() / "configs" / "datasets.yaml")
-    return DatasetsConfig.model_validate(_load_yaml(cfg_path))
+def load_probes_config(path: Path | None = None) -> ProbesDatasetConfig:
+    cfg_path = path or (get_project_root() / "configs" / "probes.yaml")
+    return ProbesDatasetConfig.model_validate(_load_yaml(cfg_path))
 
 
 def load_probing_config(path: Path | None = None) -> ProbingConfig:

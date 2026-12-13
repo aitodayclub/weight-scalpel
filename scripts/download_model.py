@@ -8,14 +8,14 @@ from pathlib import Path
 
 import torch
 
-from slm_unlearn.config import load_model_config
-from slm_unlearn.models.loader import (
+from weight_scalpel.config import load_model_config
+from weight_scalpel.models.loader import (
     download_model_snapshot,
     format_chat_prompt,
     load_model_and_tokenizer,
 )
-from slm_unlearn.utils.device import clear_device_cache
-from slm_unlearn.utils.logging import get_logger
+from weight_scalpel.utils.device import clear_device_cache
+from weight_scalpel.utils.logging import get_logger
 
 logger = get_logger("download_model")
 

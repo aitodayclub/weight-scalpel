@@ -1,21 +1,21 @@
-# Model configuration for Selective Capability Unlearning (Case Study: Qwen3-1.7B)
+# Model configuration for weight-scalpel (Mechanistic Activation Investigation)
 model_id: "Qwen/Qwen3-1.7B"
 local_dir: "models/Qwen3-1.7B"
 
-# Device & precision (auto resolves to Apple MPS on M1 MacBook Air)
+# Device & precision (Apple M1 Metal has native hardware float16 — ~2x faster than bfloat16 on M1)
 device: "auto"
-dtype: "bfloat16" # Falls back safely to float16 if MPS bfloat16 is unsupported
+dtype: "float16"
 
-# Qwen3-specific control: disable chain-of-thought <think> blocks during probing & direct eval
+# Qwen3-specific control: disable chain-of-thought <think> blocks during direct probing
 enable_thinking: false
 
-# Deterministic generation defaults for reproducible baselines
+# Deterministic generation defaults for showcase Q->A traces
 generation:
   do_sample: false
-  max_new_tokens: 256
+  max_new_tokens: 128
   temperature: 0.0
 
-# Verified expected architecture for Qwen/Qwen3-1.7B (used for sanity assertions)
+# Verified expected architecture for Qwen/Qwen3-1.7B
 expected_architecture:
   num_hidden_layers: 28
   hidden_size: 2048

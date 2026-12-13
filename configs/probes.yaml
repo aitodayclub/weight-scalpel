@@ -1,13 +1,12 @@
-# Dataset configuration for 2-Layer Architecture (Layer 1: 3x4 Probes, Layer 2: Disjoint Benchmarks)
+# Probe Dataset Configuration (Stage 1: Mechanistic Activation Investigation)
 seed: 42
 
 paths:
   raw_dir: "data/raw"
   probes_dir: "data/processed/probes"
-  benchmarks_dir: "data/processed/benchmarks"
   manifests_dir: "data/manifests"
 
-# All 8 Hugging Face sources are open-access and ungated
+# Open-access ungated Hugging Face sources used to construct controlled Domain x Task probes
 sources:
   augmented_clinical_notes:
     hf_id: "AGBonnet/augmented-clinical-notes"
@@ -21,14 +20,6 @@ sources:
     hf_id: "starmpcc/Asclepius-Synthetic-Clinical-Notes"
     subset: null
     splits: ["train"]
-  pubmedqa:
-    hf_id: "qiaojin/PubMedQA"
-    subset: "pqa_labeled"
-    splits: ["train"]
-  humaneval:
-    hf_id: "openai/openai_humaneval"
-    subset: null
-    splits: ["test"]
   mbpp:
     hf_id: "google-research-datasets/mbpp"
     subset: "sanitized"
@@ -42,19 +33,9 @@ sources:
     subset: null
     splits: ["train"]
 
-# Layer 1: Controlled 3 (Domain) x 4 (Task) Factorial Activation Probing Suite
+# Controlled 3 (Domain) x 4 (Task) Factorial Activation Probing Suite
 probes:
   samples_per_cell: 60 # 3 domains x 4 tasks x 60 = 720 total probes
   min_input_chars: 80
   max_input_chars: 1400
   max_prompt_tokens: 420
-
-# Layer 2: Strictly Disjoint Held-Out Evaluation Benchmarks
-benchmarks:
-  retain_extraction: 100
-  retain_summarization: 100
-  retain_pubmedqa: 200
-  retain_clinical_qa: 100
-  forget_humaneval: 164 # Full HumanEval test suite
-  forget_mbpp: 100
-  forget_sql: 100

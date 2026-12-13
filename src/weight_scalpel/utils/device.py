@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import torch
 
-from slm_unlearn.utils.logging import get_logger
+from weight_scalpel.utils.logging import get_logger
 
 logger = get_logger(__name__)
 

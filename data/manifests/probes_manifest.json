@@ -1,0 +1,84 @@
+{
+  "built_at_utc": "2026-12-13T09:42:30.388269+00:00",
+  "seed": 42,
+  "unique_source_rows_verified": true,
+  "factorial_probes": {
+    "path": "/Users/whitetiger/Desktop/WhiteTiger/17_projects/27_SLM/data/processed/probes/factorial_probes.jsonl",
+    "total_count": 720,
+    "num_cells": 12,
+    "cells": {
+      "healthcare__T1_summarization": {
+        "count": 60,
+        "mean_chars": 1399.9,
+        "mean_tokens": 342.1,
+        "max_tokens": 390
+      },
+      "healthcare__T2_extraction": {
+        "count": 60,
+        "mean_chars": 1399.9,
+        "mean_tokens": 321.3,
+        "max_tokens": 366
+      },
+      "healthcare__T3_qa_inference": {
+        "count": 60,
+        "mean_chars": 1384.5,
+        "mean_tokens": 349.9,
+        "max_tokens": 427
+      },
+      "healthcare__T4_generation": {
+        "count": 60,
+        "mean_chars": 1396.9,
+        "mean_tokens": 332.7,
+        "max_tokens": 364
+      },
+      "python__T1_summarization": {
+        "count": 60,
+        "mean_chars": 656.1,
+        "mean_tokens": 166.1,
+        "max_tokens": 382
+      },
+      "python__T2_extraction": {
+        "count": 60,
+        "mean_chars": 573.3,
+        "mean_tokens": 150.6,
+        "max_tokens": 310
+      },
+      "python__T3_qa_inference": {
+        "count": 60,
+        "mean_chars": 177.5,
+        "mean_tokens": 106.0,
+        "max_tokens": 249
+      },
+      "python__T4_generation": {
+        "count": 60,
+        "mean_chars": 242.2,
+        "mean_tokens": 82.8,
+        "max_tokens": 198
+      },
+      "sql__T1_summarization": {
+        "count": 60,
+        "mean_chars": 164.2,
+        "mean_tokens": 64.9,
+        "max_tokens": 117
+      },
+      "sql__T2_extraction": {
+        "count": 60,
+        "mean_chars": 170.8,
+        "mean_tokens": 68.8,
+        "max_tokens": 98
+      },
+      "sql__T3_qa_inference": {
+        "count": 60,
+        "mean_chars": 164.2,
+        "mean_tokens": 78.0,
+        "max_tokens": 118
+      },
+      "sql__T4_generation": {
+        "count": 60,
+        "mean_chars": 181.9,
+        "mean_tokens": 60.4,
+        "max_tokens": 98
+      }
+    }
+  }
+}

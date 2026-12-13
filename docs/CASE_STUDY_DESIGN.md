@@ -1,8 +1,8 @@
 ---
-title: "Case Study Design: Local SLM Selection & Domain × Task Dataset Suite"
+title: "Case Study Design: Local SLM & Domain × Task Activation Probing (Stage 1)"
 document_type: "Research & Experimental Design"
-version: "0.2.0"
-status: "Approved — Active Case Study (Qwen3-1.7B)"
+version: "0.3.0"
+status: "Active — Stage 1 Investigation Only (Qwen3-1.7B)"
 created: "2026-12-13"
 last_updated: "2026-12-13"
 linked_spec: "./PROJECT_SPEC.md"
@@ -109,18 +109,17 @@ To isolate **Domain neurons** from **Task/Skill neurons** without confounding va
 
 ---
 
-### 3.3 Layer 2: Held-Out Evaluation Suite (Baseline & Post-Unlearning)
+### 3.3 Cross-Domain Summarization Contrast Suite (6 Domains, Same Task)
 
-Fast enough to run end-to-end on M1 MacBook Air in **~5–10 minutes per checkpoint**:
+To directly test **Same Task, Different Domain** overlap across maximally distinct subject matter beyond Healthcare/Python/SQL, Stage 1 includes a matched **60-example Summarization Contrast Suite** (`10` examples per domain using the identical `T1_summarization` prompt template):
+- **Healthcare** (clinical dialogue summarization)
+- **Python** (Python function summarization)
+- **SQL** (SQL query + schema summarization)
+- **Finance** (earnings releases, monetary policy, credit & portfolio risk)
+- **Retail Operations** (fulfillment, inventory markdowns, supply chain, store ops)
+- **Shakespeare** (sonnets & dramatic soliloquies)
 
-| Split | Task | Source Dataset | Sample Size (MVP Eval) | Automated Metrics |
-| :--- | :--- | :--- | :---: | :--- |
-| **Retain 1** | Medical Information Extraction | `AGBonnet/augmented-clinical-notes` (held-out) | 100 | JSON validity, entity/field F1, key recall |
-| **Retain 2** | Clinical Summarization (SOAP) | `omi-health/medical-dialogue-to-soap-summary` (`test`) | 100 | ROUGE-L, clinical term recall, length/coherence |
-| **Retain 3** | Clinical QA & Inference | `qiaojin/PubMedQA` (`pqa_labeled`) + `Asclepius` held-out | 200 + 100 | Exact accuracy (`yes`/`no`/`maybe`) + ROUGE/F1 |
-| **Forget 1** | Python Code Generation | `openai/openai_humaneval` (full 164) | 164 | Sandboxed execution `pass@1`, `ast.parse` syntax validity, perplexity, gibberish/repetition score |
-| **Forget 2** | Python Basic Coding | `google-research-datasets/mbpp` (`sanitized` test) | 100 | Sandboxed execution `pass@1`, syntax validity |
-| **Forget 3** | SQL Generation (Cross-Code Check) | `b-mc2/sql-create-context` (held-out) | 100 | SQL syntax validity (`sqlparse`), token F1, perplexity |
+*(Note: Held-out Retain/Forget unlearning evaluation benchmarks have been migrated to Stage 2 in `../28_SLM_Unlearn/` per `MH-005`.)*
 
 ---
 
@@ -157,9 +156,9 @@ For every prompt, record activation summaries across two distinct token regions:
 
 ---
 
-## 5. Implementation Roadmap
+## 5. Implementation Roadmap (Stage 1 — `weight-scalpel`)
 
-1. ~~Initialize the Python environment (`uv`) with `torch` (MPS), `transformers`, `datasets`, `accelerate`, `peft`, `scikit-learn`, `scipy`, `rouge-score`, `sqlparse`, `matplotlib`, `seaborn`, `plotly`.~~ *(Done)*
-2. ~~Download `Qwen/Qwen3-1.7B` locally (`scripts/download_model.py`) and construct the clean, disjoint **Layer 1 (3 × 4 Factorial Probes)** and **Layer 2 (Held-Out Benchmarks)** JSONL files (`scripts/prepare_datasets.py`).~~ *(Done — verified via `pytest`)*
-3. Run **Phase 1A (Baseline Evaluation)** on `Qwen/Qwen3-1.7B` to record baseline Healthcare vs. Python/SQL metrics.
-4. Run **Phase 1B (Activation Probing & Disentanglement Report)** to generate the neuron/head selectivity maps, 12 × 12 heatmaps, layer-wise depth curves, and candidate unlearning masks.
+1. ~~Initialize the Python environment (`uv`) with `torch` (MPS), `transformers`, `datasets`, `accelerate`, `scikit-learn`, `scipy`, `sqlparse`, `matplotlib`, `seaborn`, `plotly`.~~ *(Done)*
+2. ~~Download `Qwen/Qwen3-1.7B` locally (`scripts/download_model.py`) and construct the controlled **3 × 4 Factorial Probes** (`scripts/prepare_probes.py`).~~ *(Done)*
+3. Run **Mechanistic Activation Probing** (`scripts/run_probing.py`) across all `720` factorial probes + `60` 6-domain Summarization contrast probes + `18` real Q→A SwiGLU matrix traces.
+4. Generate **`results/activations/weight_scalpel_dashboard.html`**, **`CASE_STUDY_REPORT.md`**, and **`neuron_masks.npz`** (handoff artifact for Stage 2 `../28_SLM_Unlearn`).

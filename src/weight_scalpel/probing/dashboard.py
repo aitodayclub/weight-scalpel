@@ -1,0 +1,880 @@
+"""Interactive HTML Visual Guide generator for weight-scalpel (Stage 1).
+
+Produces a 100% self-contained HTML5 dashboard with:
+  Tab 1: Live Neural Firing Raster (28 layers x 96 bands) & SwiGLU Matrix Multiplication X-Ray
+  Tab 2: Side-by-Side Question Comparator with live browser-computed Overlap % & 28-Layer Curve
+  Tab 3: 12x12 Domain x Task Overlap Matrices + 6-Domain Summarization Contrast Matrix
+  Tab 4: Layer Depth Profile (0->27), 28x16 Attention Head Heatmap & 2-Way ANOVA Circuit Atlas
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+HTML_TEMPLATE = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>weight-scalpel — Mechanistic Activation Investigation Dashboard</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --panel: #121827;
+    --panel-2: #182135;
+    --border: #26324d;
+    --text: #e6edf7;
+    --muted: #93a4c3;
+    --accent: #38bdf8;
+    --hc: #10b981;
+    --py: #f43f5e;
+    --sql: #f59e0b;
+    --skill: #a855f7;
+    --gen: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #172554 55%, #1e1b4b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 28px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 10px; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+  .meta-strip { display: flex; flex-wrap: wrap; gap: 18px; font-size: 12.5px; color: var(--muted); }
+  .meta-strip b { color: var(--text); }
+  nav.tabs {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 28px;
+    background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+  }
+  nav.tabs button {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: 13.5px; font-weight: 600;
+    transition: all 0.15s ease;
+  }
+  nav.tabs button:hover { color: var(--text); background: var(--panel-2); }
+  nav.tabs button.active {
+    color: #fff; background: #1d4ed8; border-color: #3b82f6; box-shadow: 0 2px 12px rgba(37, 99, 235, 0.35);
+  }
+  main { max-width: 1480px; margin: 0 auto; padding: 22px 28px 60px; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1020px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  .card h2 { margin: 0 0 8px; font-size: 16px; color: #f8fafc; }
+  .card h3 { margin: 0 0 8px; font-size: 14px; color: #cbd5e1; }
+  .sub { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; }
+  .kpi {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+  }
+  .kpi .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+  .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  .kpi .hint { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+  select, button.pill {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; font-size: 13px; cursor: pointer;
+  }
+  button.pill:hover { border-color: var(--accent); color: #fff; }
+  button.pill.active { background: #1e3a8a; border-color: var(--accent); color: #fff; }
+  .prompt-box, .answer-box {
+    background: #0a0f1c; border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; white-space: pre-wrap; max-height: 190px; overflow-y: auto;
+  }
+  .answer-box { border-left: 3px solid var(--hc); color: #d1fae5; }
+  .prompt-box { border-left: 3px solid var(--accent); color: #dbeafe; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; margin: 8px 0 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .energy-bar {
+    height: 18px; border-radius: 9px; overflow: hidden; display: flex; background: #0a0f1c;
+    border: 1px solid var(--border); margin: 8px 0;
+  }
+  .raster-wrap { position: relative; background: #070b14; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  canvas#rasterCanvas { width: 100%; height: 340px; cursor: pointer; display: block; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 7px 9px; border-bottom: 1px solid #1e293b; text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+  tr:hover td { background: rgba(56, 189, 248, 0.06); }
+  .tag {
+    display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+  }
+  .tag-healthcare_exclusive { background: rgba(16,185,129,0.2); color: #34d399; }
+  .tag-python_exclusive { background: rgba(244,63,94,0.2); color: #fb7185; }
+  .tag-sql_exclusive { background: rgba(245,158,11,0.2); color: #fbbf24; }
+  .tag-shared_task_skill { background: rgba(168,85,247,0.22); color: #c084fc; }
+  .tag-general { background: rgba(100,116,139,0.22); color: #94a3b8; }
+  .formula-box {
+    background: #0a0f1c; border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #bae6fd;
+  }
+  .venn-bar { display: flex; height: 32px; border-radius: 8px; overflow: hidden; font-size: 12px; font-weight: 700; margin: 10px 0; }
+  .venn-a { background: #2563eb; display: flex; align-items: center; justify-content: center; }
+  .venn-shared { background: #a855f7; display: flex; align-items: center; justify-content: center; }
+  .venn-b { background: #e11d48; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>weight-scalpel <span class="badge">Stage 1 · Mechanistic Activation Investigation</span></h1>
+    <div style="font-size:13px; color:#93c5fd; margin-top:4px;">
+      Mapping Domain-Specific Circuits vs. Shared Task/Skill Circuits inside <b>Qwen/Qwen3-1.7B</b>
+    </div>
+  </div>
+  <div class="meta-strip" id="headerMeta"></div>
+</header>
+
+<nav class="tabs">
+  <button class="active" onclick="switchTab('xray', this)">1. Live Firing &amp; Matrix X-Ray</button>
+  <button onclick="switchTab('compare', this)">2. Side-by-Side Question Comparator</button>
+  <button onclick="switchTab('overlap', this)">3. Domain vs. Task Overlap % Matrices</button>
+  <button onclick="switchTab('atlas', this)">4. Depth Profile (0→27) &amp; ANOVA Circuit Atlas</button>
+</nav>
+
+<main>
+  <!-- ==================== TAB 1: LIVE FIRING & MATRIX X-RAY ==================== -->
+  <section id="tab-xray" class="tab-pane active">
+    <div class="card">
+      <h2>Live Question → Answer → Neural Firing &amp; SwiGLU Matrix Calculation</h2>
+      <p class="sub">Select any real prompt below to inspect the exact answer generated by <b>Qwen/Qwen3-1.7B</b>, which neuron classes carried its selective firing energy, and click any layer (0→27) to see the exact SwiGLU matrix multiplication (<code>W_gate</code>, <code>W_up</code>, <code>W_down</code>) behind that answer.</p>
+      <div class="controls">
+        <label for="xraySelect" style="font-size:13px;color:var(--muted);">Showcase Question:</label>
+        <select id="xraySelect" onchange="renderXray()"></select>
+        <label for="layerSlider" style="font-size:13px;color:var(--muted);margin-left:12px;">Inspect Layer:</label>
+        <input id="layerSlider" type="range" min="0" max="27" value="16" oninput="selectLayer(+this.value)" />
+        <span id="layerLabel" class="badge">Layer 16</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <h3>Prompt Sent to Qwen3-1.7B</h3>
+          <div id="xrayPrompt" class="prompt-box"></div>
+        </div>
+        <div>
+          <h3>Actual Qwen3-1.7B Generated Answer (<code>enable_thinking=False</code>)</h3>
+          <div id="xrayAnswer" class="answer-box"></div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <h3>Selective Residual Energy Attribution by Circuit Class (Neurons with Z &gt; 1.0)</h3>
+        <div id="xrayEnergyBar" class="energy-bar"></div>
+        <div id="xrayEnergyLegend" class="legend"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>28-Layer SwiGLU Neural Firing Raster (Click Any Layer Row)</h2>
+        <p class="sub">Y-axis: Layers 0 (top) → 27 (bottom). X-axis: 6,144 MLP neurons grouped into 96 bands (64 neurons/band). Brightness = peak relative Z-score; Hue = dominant surgical circuit class.</p>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--hc)"></i>Healthcare-Exclusive</span>
+          <span><i class="dot" style="background:var(--py)"></i>Python-Exclusive</span>
+          <span><i class="dot" style="background:var(--sql)"></i>SQL-Exclusive</span>
+          <span><i class="dot" style="background:var(--skill)"></i>Shared Task/Skill</span>
+          <span><i class="dot" style="background:var(--gen)"></i>General</span>
+        </div>
+        <div class="raster-wrap">
+          <canvas id="rasterCanvas" width="760" height="340"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="matrixTitle">Layer 16 SwiGLU Matrix Multiplication Flow</h2>
+        <p class="sub">Visualizing which exact columns of <code>W_gate</code>, <code>W_up</code>, and <code>W_down</code> multiply to produce the residual update <code>Δh</code> for this question.</p>
+        <div id="swigluSvgContainer"></div>
+        <div class="formula-box" id="layerFormulaBox" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="topNeuronsTitle">Top-12 Contributing Neurons in Layer 16 (Ranked by Selective Residual Contribution)</h2>
+      <p class="sub">For each neuron <code>i</code> in <code>[0..6143]</code>: activation <code>a_i = SiLU(W_gate[i]·x) × (W_up[i]·x)</code>; exact L2 push on the residual stream is <code>|a_i| × ||W_down[:, i]||₂</code>.</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Neuron ID</th><th>W_gate·x</th><th>W_up·x</th><th>|a_i| (SwiGLU)</th>
+              <th>||W_down[:,i]||₂</th><th>Residual Push (|a_i|·||W_down||)</th>
+              <th>Relative Z-Score</th><th>Circuit Class (ANOVA)</th>
+            </tr>
+          </thead>
+          <tbody id="topNeuronsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: SIDE-BY-SIDE QUESTION COMPARATOR ==================== -->
+  <section id="tab-compare" class="tab-pane">
+    <div class="card">
+      <h2>Side-by-Side Question Comparator (Live Neuron Overlap % Across All 28 Layers)</h2>
+      <p class="sub">Compare any two showcase questions—e.g. <b>Same Task / Different Domain</b> (Healthcare Summary vs. Shakespeare Summary) or <b>Same Domain / Different Task</b> (Healthcare Summary vs. Healthcare Extraction)—to measure exact overlap among the top-120 selective neurons per layer (3,360 neurons total).</p>
+      <div class="controls">
+        <button class="pill" onclick="applyPreset('hc_vs_shakespeare')">Preset: Healthcare vs. Shakespeare (Same Task: Summary)</button>
+        <button class="pill" onclick="applyPreset('hc_vs_finance')">Preset: Healthcare vs. Finance (Same Task: Summary)</button>
+        <button class="pill" onclick="applyPreset('hc_vs_py_sum')">Preset: Healthcare vs. Python (Same Task: Summary)</button>
+        <button class="pill" onclick="applyPreset('hc_sum_vs_ext')">Preset: Healthcare Summary vs. Extraction (Same Domain)</button>
+        <button class="pill" onclick="applyPreset('hc_vs_py_gen')">Preset: Healthcare Summary vs. Python Code Gen (Diff Both)</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div>
+          <label style="font-size:12px;color:#60a5fa;font-weight:700;">QUESTION A</label><br/>
+          <select id="cmpSelectA" style="width:100%;margin-top:4px;" onchange="renderComparator()"></select>
+        </div>
+        <div>
+          <label style="font-size:12px;color:#fb7185;font-weight:700;">QUESTION B</label><br/>
+          <select id="cmpSelectB" style="width:100%;margin-top:4px;" onchange="renderComparator()"></select>
+        </div>
+      </div>
+
+      <div class="grid-4" id="cmpKpis"></div>
+      <div style="margin-top:12px;">
+        <h3>Selective Neuron Set Split (3,360 Top Selective Neurons per Prompt)</h3>
+        <div id="cmpVennBar" class="venn-bar"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Layer-by-Layer Overlap % Curve (Layers 0 → 27)</h2>
+      <p class="sub">Shows at which exact depth layers Question A and Question B recruit the same selective neurons vs. separate circuits.</p>
+      <div id="cmpLayerPlot" style="height:340px;"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 id="cmpTitleA" style="color:#60a5fa;">Question A</h3>
+        <div id="cmpPromptA" class="prompt-box" style="margin-bottom:8px;"></div>
+        <div id="cmpAnswerA" class="answer-box"></div>
+      </div>
+      <div class="card">
+        <h3 id="cmpTitleB" style="color:#fb7185;">Question B</h3>
+        <div id="cmpPromptB" class="prompt-box" style="margin-bottom:8px;"></div>
+        <div id="cmpAnswerB" class="answer-box"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: DOMAIN VS TASK OVERLAP MATRICES ==================== -->
+  <section id="tab-overlap" class="tab-pane">
+    <div class="card">
+      <h2>Relative Scoring &amp; Percentage Overlap Controls</h2>
+      <p class="sub"><b>Why Relative (Z-Scored) Scoring Matters:</b> Raw top-k activations always include ubiquitous "housekeeping" neurons that fire on every English prompt. Relative Z-scoring subtracts each neuron's global corpus mean and divides by its standard deviation, exposing true <b>Domain-specific</b> vs. <b>Task-specific</b> firing.</p>
+      <div class="controls">
+        <label style="font-size:12.5px;color:var(--muted);">Token Window:</label>
+        <select id="ovWindow" onchange="renderOverlapTab()">
+          <option value="content_mean">Content Tokens Mean (Domain Recognition)</option>
+          <option value="decision_last3">Decision Boundary Last-3 Tokens (Task Planning)</option>
+        </select>
+        <label style="font-size:12.5px;color:var(--muted);">Scoring Mode:</label>
+        <select id="ovMode" onchange="renderOverlapTab()">
+          <option value="relative">Relative Z-Scored (Selective Firing)</option>
+          <option value="raw">Raw Activation Magnitude</option>
+        </select>
+        <label style="font-size:12.5px;color:var(--muted);">Active Threshold:</label>
+        <select id="ovTopk" onchange="renderOverlapTab()">
+          <option value="top_1pct">Top 1% (1,720 neurons)</option>
+          <option value="top_5pct" selected>Top 5% (8,602 neurons)</option>
+          <option value="top_10pct">Top 10% (17,203 neurons)</option>
+        </select>
+      </div>
+      <div class="grid-4" id="ovKpis"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>12 × 12 Domain × Task Neuron Overlap % Matrix (720 Probes)</h2>
+        <p class="sub">Block diagonals = Same Domain, Different Task. Off-diagonal stripes spaced by 4 = Same Task, Different Domain.</p>
+        <div id="heatmap12" style="height:490px;"></div>
+      </div>
+      <div class="card">
+        <h2>6 × 6 Cross-Domain Summarization Overlap % (Same Task, 6 Domains)</h2>
+        <p class="sub">Exact same Summarization prompt template applied to <b>Healthcare, Python, SQL, Finance, Retail Ops, and Shakespeare Poetry</b>.</p>
+        <div id="heatmap6" style="height:490px;"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Same Task, Different Domain Overlap % (By Task)</h2>
+        <div id="barByTask" style="height:320px;"></div>
+      </div>
+      <div class="card">
+        <h2>Same Domain, Different Task Overlap % (By Domain)</h2>
+        <div id="barByDomain" style="height:320px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: DEPTH PROFILE & ANOVA CIRCUIT ATLAS ==================== -->
+  <section id="tab-atlas" class="tab-pane">
+    <div class="grid-4" id="atlasKpis"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Layer-by-Layer Domain vs. Task Overlap Curves (Layers 0 → 27)</h2>
+        <p class="sub">Tracks how strongly neurons cluster by <b>Domain</b> vs. <b>Task</b> at every layer (Top 5% Relative Z-Scored, Content vs. Decision Boundary).</p>
+        <div id="depthOverlapPlot" style="height:360px;"></div>
+      </div>
+      <div class="card">
+        <h2>Residual Stream Linear Probe Accuracy (5-Fold CV, Layers 0 → 27)</h2>
+        <p class="sub">Independent check: how linearly separable are <b>Domain (3-way)</b> and <b>Task (4-way)</b> inside the 2,048-dim residual stream at each layer?</p>
+        <div id="linearProbePlot" style="height:360px;"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>2-Way ANOVA Circuit Quadrant (Top 3,000 High-Variance Neurons)</h2>
+        <p class="sub">X-axis: Variance explained by <b>Domain (η²_domain)</b>. Y-axis: Variance explained by <b>Task (η²_task)</b>. Bottom-right = pure Domain circuits; top-left = pure Shared Task/Skill circuits.</p>
+        <div id="anovaScatterPlot" style="height:410px;"></div>
+      </div>
+      <div class="card">
+        <h2>Surgical Circuit Count per Layer (All 172,032 MLP Neurons)</h2>
+        <p class="sub">Exact per-layer localization of Python-Exclusive, Healthcare-Exclusive, SQL-Exclusive, and Shared Task/Skill neurons (exported to <code>neuron_masks.npz</code> for Stage 2).</p>
+        <div id="layerClassBarPlot" style="height:410px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>28 × 16 Attention Head Selectivity Heatmap (All 448 Attention Heads)</h2>
+      <div class="controls">
+        <label style="font-size:12.5px;color:var(--muted);">Metric:</label>
+        <select id="attnMetric" onchange="renderAttnHeatmap()">
+          <option value="cohen_d_py_vs_hc">Python vs. Healthcare Selectivity (Cohen's d: +Red=Python, -Green=Healthcare)</option>
+          <option value="eta2_domain">Domain Variance Explained (η²_domain)</option>
+          <option value="eta2_task">Task Variance Explained (η²_task)</option>
+        </select>
+      </div>
+      <div id="attnHeatmapPlot" style="height:420px;"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = __PAYLOAD_JSON__;
+
+const CLASS_COLORS = {
+  general: "#64748b",
+  healthcare_exclusive: "#10b981",
+  python_exclusive: "#f43f5e",
+  sql_exclusive: "#f59e0b",
+  shared_task_skill: "#a855f7",
+};
+const CLASS_IDS = ["general", "healthcare_exclusive", "python_exclusive", "sql_exclusive", "shared_task_skill"];
+const CLASS_LABELS = {
+  general: "General / Shared Language",
+  healthcare_exclusive: "Healthcare-Exclusive",
+  python_exclusive: "Python-Exclusive",
+  sql_exclusive: "SQL-Exclusive",
+  shared_task_skill: "Shared Task/Skill",
+};
+
+const PLOT_LAYOUT_BASE = {
+  paper_bgcolor: "rgba(0,0,0,0)",
+  plot_bgcolor: "#0a0f1c",
+  font: { color: "#cbd5e1", family: "Inter, -apple-system, sans-serif", size: 11.5 },
+  margin: { l: 55, r: 24, t: 28, b: 50 },
+};
+
+let currentLayer = 16;
+
+function switchTab(id, btn) {
+  document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + id).classList.add("active");
+  btn.classList.add("active");
+  if (id === "compare") renderComparator();
+  if (id === "overlap") renderOverlapTab();
+  if (id === "atlas") renderAtlasTab();
+}
+
+function initHeader() {
+  const m = DATA.meta;
+  document.getElementById("headerMeta").innerHTML = `
+    <div>Model: <b>${m.model_id}</b></div>
+    <div>Device: <b>${m.device} (${m.dtype})</b></div>
+    <div>Probes: <b>${m.num_factorial_probes} (3×4) + ${m.num_contrast_probes} (6-Dom Sum)</b></div>
+    <div>Neurons: <b>${m.total_mlp_neurons.toLocaleString()} MLP · ${m.total_attention_heads} Heads</b></div>
+  `;
+}
+
+// ==================== TAB 1: X-RAY ====================
+function populateSelectors() {
+  const xraySel = document.getElementById("xraySelect");
+  const cmpA = document.getElementById("cmpSelectA");
+  const cmpB = document.getElementById("cmpSelectB");
+  DATA.showcases.forEach((s, idx) => {
+    const label = `[${s.domain.toUpperCase()} · ${s.task.replace(/_/g, " ")}] ${s.title}`;
+    [xraySel, cmpA, cmpB].forEach(sel => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = label;
+      sel.appendChild(opt);
+    });
+  });
+  // Default Comparator: Healthcare Summary vs Shakespeare Summary
+  const idxHc = DATA.showcases.findIndex(s => s.domain === "healthcare" && s.task === "T1_summarization");
+  const idxSh = DATA.showcases.findIndex(s => s.domain === "shakespeare");
+  cmpA.value = idxHc >= 0 ? idxHc : 0;
+  cmpB.value = idxSh >= 0 ? idxSh : Math.min(1, DATA.showcases.length - 1);
+}
+
+function selectLayer(l) {
+  currentLayer = Math.max(0, Math.min(27, l));
+  document.getElementById("layerSlider").value = currentLayer;
+  document.getElementById("layerLabel").textContent = "Layer " + currentLayer;
+  renderXrayLayerDetail();
+  drawRaster();
+}
+
+function renderXray() {
+  const s = DATA.showcases[+document.getElementById("xraySelect").value];
+  document.getElementById("xrayPrompt").textContent = s.prompt;
+  document.getElementById("xrayAnswer").textContent = s.answer;
+
+  const bar = document.getElementById("xrayEnergyBar");
+  const leg = document.getElementById("xrayEnergyLegend");
+  bar.innerHTML = "";
+  leg.innerHTML = "";
+  ["healthcare_exclusive", "python_exclusive", "sql_exclusive", "shared_task_skill", "general"].forEach(cls => {
+    const pct = s.class_energy_pct[cls] || 0;
+    if (pct > 0) {
+      const seg = document.createElement("div");
+      seg.style.width = pct + "%";
+      seg.style.background = CLASS_COLORS[cls];
+      seg.title = `${CLASS_LABELS[cls]}: ${pct}%`;
+      bar.appendChild(seg);
+    }
+    leg.innerHTML += `<span><i class="dot" style="background:${CLASS_COLORS[cls]}"></i>${CLASS_LABELS[cls]}: <b>${pct}%</b></span>`;
+  });
+  drawRaster();
+  renderXrayLayerDetail();
+}
+
+function drawRaster() {
+  const s = DATA.showcases[+document.getElementById("xraySelect").value];
+  const canvas = document.getElementById("rasterCanvas");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = "#070b14";
+  ctx.fillRect(0, 0, W, H);
+
+  const leftPad = 42, topPad = 8, rightPad = 8, botPad = 14;
+  const plotW = W - leftPad - rightPad;
+  const plotH = H - topPad - botPad;
+  const numLayers = s.layers.length;
+  const bins = s.layers[0].bin_max_z.length;
+  const cellW = plotW / bins;
+  const cellH = plotH / numLayers;
+
+  ctx.font = "10px monospace";
+  s.layers.forEach((layerObj, l) => {
+    const y = topPad + l * cellH;
+    ctx.fillStyle = l === currentLayer ? "#38bdf8" : "#64748b";
+    ctx.fillText("L" + String(l).padStart(2, "0"), 8, y + cellH * 0.78);
+
+    for (let b = 0; b < bins; b++) {
+      const z = layerObj.bin_max_z[b];
+      const clsId = layerObj.bin_dom_class[b];
+      const clsName = CLASS_IDS[clsId] || "general";
+      const intensity = Math.max(0.06, Math.min(1.0, (z - 0.5) / 4.5));
+      ctx.fillStyle = hexToRgba(CLASS_COLORS[clsName], intensity);
+      ctx.fillRect(leftPad + b * cellW, y + 0.5, Math.ceil(cellW), Math.max(1, cellH - 1));
+    }
+    if (l === currentLayer) {
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(leftPad - 1, y, plotW + 2, cellH);
+    }
+  });
+}
+
+function hexToRgba(hex, alpha) {
+  const v = parseInt(hex.slice(1), 16);
+  const r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
+  return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+}
+
+document.getElementById("rasterCanvas").addEventListener("click", (e) => {
+  const rect = e.target.getBoundingClientRect();
+  const relY = (e.clientY - rect.top) / rect.height;
+  const clickedLayer = Math.floor(relY * 28);
+  selectLayer(clickedLayer);
+});
+
+function renderXrayLayerDetail() {
+  const s = DATA.showcases[+document.getElementById("xraySelect").value];
+  const L = s.layers[currentLayer];
+  document.getElementById("matrixTitle").textContent = `Layer ${currentLayer} SwiGLU Matrix Multiplication Flow`;
+  document.getElementById("topNeuronsTitle").textContent =
+    `Top-12 Contributing Neurons in Layer ${currentLayer} (Selective Residual Push)`;
+
+  // Draw crisp inline SVG diagram of x -> W_gate / W_up -> SiLU*Up -> W_down -> delta_h
+  const topActive = L.top_neurons.slice(0, 8);
+  const stripeSvg = topActive.map(n => {
+    const xPos = 152 + (n.neuron / 6144) * 140;
+    const xPosDown = 360 + (n.neuron / 6144) * 140;
+    const col = CLASS_COLORS[n.class] || "#38bdf8";
+    return `
+      <line x1="${xPos.toFixed(1)}" y1="22" x2="${xPos.toFixed(1)}" y2="86" stroke="${col}" stroke-width="2.2" opacity="0.9"/>
+      <line x1="${xPos.toFixed(1)}" y1="112" x2="${xPos.toFixed(1)}" y2="176" stroke="${col}" stroke-width="2.2" opacity="0.9"/>
+      <line x1="${xPosDown.toFixed(1)}" y1="68" x2="${xPosDown.toFixed(1)}" y2="132" stroke="${col}" stroke-width="2.5" opacity="0.95"/>
+    `;
+  }).join("");
+
+  document.getElementById("swigluSvgContainer").innerHTML = `
+    <svg viewBox="0 0 650 205" style="width:100%;height:auto;background:#070b14;border:1px solid #1e293b;border-radius:10px;">
+      <!-- Input residual vector x -->
+      <rect x="18" y="68" width="66" height="64" rx="7" fill="#172554" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="51" y="96" fill="#e0f2fe" font-size="12" font-weight="700" text-anchor="middle">x_L${currentLayer}</text>
+      <text x="51" y="114" fill="#93c5fd" font-size="10" text-anchor="middle">[2048]</text>
+      <text x="51" y="148" fill="#64748b" font-size="10" text-anchor="middle">||x||=${L.x_norm}</text>
+
+      <!-- Arrows from x to W_gate and W_up -->
+      <path d="M84 90 L146 54" stroke="#38bdf8" stroke-width="1.4" fill="none"/>
+      <path d="M84 110 L146 144" stroke="#38bdf8" stroke-width="1.4" fill="none"/>
+
+      <!-- W_gate matrix -->
+      <rect x="148" y="20" width="148" height="68" rx="6" fill="#111827" stroke="#475569"/>
+      <text x="222" y="14" fill="#cbd5e1" font-size="10.5" font-weight="600" text-anchor="middle">W_gate [2048 × 6144]</text>
+
+      <!-- W_up matrix -->
+      <rect x="148" y="110" width="148" height="68" rx="6" fill="#111827" stroke="#475569"/>
+      <text x="222" y="194" fill="#cbd5e1" font-size="10.5" font-weight="600" text-anchor="middle">W_up [2048 × 6144]</text>
+
+      <!-- Elementwise product node -->
+      <circle cx="326" cy="100" r="16" fill="#1e1b4b" stroke="#a855f7" stroke-width="1.6"/>
+      <text x="326" y="105" fill="#e9d5ff" font-size="15" font-weight="700" text-anchor="middle">⊙</text>
+      <path d="M296 54 L314 88" stroke="#94a3b8" stroke-width="1.3"/>
+      <path d="M296 144 L314 112" stroke="#94a3b8" stroke-width="1.3"/>
+
+      <!-- W_down matrix -->
+      <rect x="356" y="66" width="148" height="68" rx="6" fill="#111827" stroke="#475569"/>
+      <text x="430" y="56" fill="#cbd5e1" font-size="10.5" font-weight="600" text-anchor="middle">W_down [6144 × 2048]</text>
+      <text x="430" y="150" fill="#94a3b8" font-size="10" text-anchor="middle">Active columns lit by circuit class</text>
+      <path d="M342 100 L356 100" stroke="#a855f7" stroke-width="1.6"/>
+
+      <!-- Output delta h -->
+      <path d="M504 100 L542 100" stroke="#10b981" stroke-width="1.8"/>
+      <rect x="544" y="68" width="88" height="64" rx="7" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+      <text x="588" y="96" fill="#d1fae5" font-size="12" font-weight="700" text-anchor="middle">Δh_L${currentLayer}</text>
+      <text x="588" y="114" fill="#6ee7b7" font-size="10" text-anchor="middle">[2048]</text>
+      <text x="588" y="148" fill="#64748b" font-size="10" text-anchor="middle">max Z = ${L.max_z}</text>
+
+      <!-- Active neuron columns -->
+      ${stripeSvg}
+    </svg>
+  `;
+
+  const top1 = L.top_neurons[0];
+  document.getElementById("layerFormulaBox").innerHTML =
+    `<b>Lead Active Neuron in Layer ${currentLayer}:</b> Neuron #${top1.neuron} ` +
+    `(<span class="tag tag-${top1.class}">${CLASS_LABELS[top1.class]}</span>)<br/>` +
+    `a_${top1.neuron} = SiLU(${top1.gate}) × (${top1.up}) → |a| = <b>${top1.act}</b> (Z = <b>+${top1.z_score}σ</b>)<br/>` +
+    `Residual Contribution: |a_${top1.neuron}| × ||W_down[:, ${top1.neuron}]||₂ = ${top1.act} × ${top1.w_down_norm} = <b>${top1.resid_contrib}</b>`;
+
+  const tbody = document.getElementById("topNeuronsBody");
+  tbody.innerHTML = L.top_neurons.map(n => `
+    <tr>
+      <td><b>#${n.neuron}</b></td>
+      <td>${n.gate}</td>
+      <td>${n.up}</td>
+      <td>${n.act}</td>
+      <td>${n.w_down_norm}</td>
+      <td><b>${n.resid_contrib}</b></td>
+      <td style="color:#38bdf8;font-weight:700;">+${n.z_score}σ</td>
+      <td><span class="tag tag-${n.class}">${CLASS_LABELS[n.class]}</span></td>
+    </tr>
+  `).join("");
+}
+
+// ==================== TAB 2: COMPARATOR ====================
+function applyPreset(name) {
+  const find = fn => {
+    const idx = DATA.showcases.findIndex(fn);
+    return idx >= 0 ? idx : 0;
+  };
+  let a = 0, b = 1;
+  if (name === "hc_vs_shakespeare") {
+    a = find(s => s.domain === "healthcare" && s.task === "T1_summarization");
+    b = find(s => s.domain === "shakespeare");
+  } else if (name === "hc_vs_finance") {
+    a = find(s => s.domain === "healthcare" && s.task === "T1_summarization");
+    b = find(s => s.domain === "finance");
+  } else if (name === "hc_vs_py_sum") {
+    a = find(s => s.domain === "healthcare" && s.task === "T1_summarization");
+    b = find(s => s.domain === "python" && s.task === "T1_summarization");
+  } else if (name === "hc_sum_vs_ext") {
+    a = find(s => s.domain === "healthcare" && s.task === "T1_summarization");
+    b = find(s => s.domain === "healthcare" && s.task === "T2_extraction");
+  } else if (name === "hc_vs_py_gen") {
+    a = find(s => s.domain === "healthcare" && s.task === "T1_summarization");
+    b = find(s => s.domain === "python" && s.task === "T4_generation");
+  }
+  document.getElementById("cmpSelectA").value = a;
+  document.getElementById("cmpSelectB").value = b;
+  renderComparator();
+}
+
+function renderComparator() {
+  const sA = DATA.showcases[+document.getElementById("cmpSelectA").value];
+  const sB = DATA.showcases[+document.getElementById("cmpSelectB").value];
+
+  let totalShared = 0, totalPerPrompt = 0;
+  const layerOverlapPct = [];
+  const layerNums = [];
+  for (let l = 0; l < sA.selective_signature.length; l++) {
+    const setA = new Set(sA.selective_signature[l]);
+    const listB = sB.selective_signature[l];
+    let shared = 0;
+    listB.forEach(n => { if (setA.has(n)) shared++; });
+    totalShared += shared;
+    totalPerPrompt += setA.size;
+    layerNums.push("L" + l);
+    layerOverlapPct.push(+((shared / setA.size) * 100).toFixed(2));
+  }
+  const overlapPct = ((totalShared / totalPerPrompt) * 100).toFixed(2);
+  const jaccardPct = ((totalShared / (2 * totalPerPrompt - totalShared)) * 100).toFixed(2);
+  const relation = (sA.domain === sB.domain && sA.task === sB.task)
+    ? "Identical Prompt"
+    : (sA.domain === sB.domain ? "Same Domain · Diff Task" : (sA.task === sB.task ? "Same Task · Diff Domain" : "Diff Domain · Diff Task"));
+
+  document.getElementById("cmpKpis").innerHTML = `
+    <div class="kpi"><div class="label">Comparison Type</div><div class="val" style="font-size:18px;color:#38bdf8;">${relation}</div><div class="hint">${sA.domain} vs. ${sB.domain}</div></div>
+    <div class="kpi"><div class="label">Selective Neuron Overlap</div><div class="val" style="color:#c084fc;">${overlapPct}%</div><div class="hint">${totalShared.toLocaleString()} / ${totalPerPrompt.toLocaleString()} shared</div></div>
+    <div class="kpi"><div class="label">Jaccard Similarity</div><div class="val" style="color:#34d399;">${jaccardPct}%</div><div class="hint">|A ∩ B| / |A ∪ B|</div></div>
+    <div class="kpi"><div class="label">Peak Overlap Layer</div><div class="val" style="color:#fbbf24;">L${layerOverlapPct.indexOf(Math.max(...layerOverlapPct))} (${Math.max(...layerOverlapPct)}%)</div><div class="hint">Deepest shared circuit</div></div>
+  `;
+
+  const unique = totalPerPrompt - totalShared;
+  const unionTot = 2 * totalPerPrompt - totalShared;
+  const wA = ((unique / unionTot) * 100).toFixed(1);
+  const wS = ((totalShared / unionTot) * 100).toFixed(1);
+  document.getElementById("cmpVennBar").innerHTML = `
+    <div class="venn-a" style="width:${wA}%">Unique A (${unique})</div>
+    <div class="venn-shared" style="width:${wS}%">Shared (${totalShared})</div>
+    <div class="venn-b" style="width:${wA}%">Unique B (${unique})</div>
+  `;
+
+  Plotly.newPlot("cmpLayerPlot", [{
+    x: layerNums, y: layerOverlapPct, type: "scatter", mode: "lines+markers",
+    fill: "tozeroy", line: { color: "#a855f7", width: 2.5 }, fillcolor: "rgba(168,85,247,0.18)",
+    name: "Selective Overlap %"
+  }], {
+    ...PLOT_LAYOUT_BASE,
+    yaxis: { title: "Top-120 Selective Overlap (%)", gridcolor: "#1e293b", rangemode: "tozero" },
+    xaxis: { title: "Transformer Layer (0 → 27)", gridcolor: "#1e293b" },
+  }, { responsive: true });
+
+  document.getElementById("cmpTitleA").textContent = `A: [${sA.domain.toUpperCase()} · ${sA.task}] ${sA.title}`;
+  document.getElementById("cmpPromptA").textContent = sA.prompt;
+  document.getElementById("cmpAnswerA").textContent = sA.answer;
+  document.getElementById("cmpTitleB").textContent = `B: [${sB.domain.toUpperCase()} · ${sB.task}] ${sB.title}`;
+  document.getElementById("cmpPromptB").textContent = sB.prompt;
+  document.getElementById("cmpAnswerB").textContent = sB.answer;
+}
+
+// ==================== TAB 3: OVERLAP MATRICES ====================
+function renderOverlapTab() {
+  const win = document.getElementById("ovWindow").value;
+  const mode = document.getElementById("ovMode").value;
+  const topk = document.getElementById("ovTopk").value;
+
+  const ov12 = DATA.overlap_12x12[win];
+  const block12 = ov12.topk[topk][mode];
+  const sum = block12.summary;
+
+  const ov6 = DATA.overlap_6domain_sum[win];
+  const block6 = ov6.topk[topk][mode];
+
+  document.getElementById("ovKpis").innerHTML = `
+    <div class="kpi"><div class="label">Same Domain · Diff Task</div><div class="val" style="color:#10b981;">${sum.same_domain_diff_task}%</div><div class="hint">Avg overlap within HC / Py / SQL</div></div>
+    <div class="kpi"><div class="label">Same Task · Diff Domain</div><div class="val" style="color:#a855f7;">${sum.same_task_diff_domain}%</div><div class="hint">Avg cross-domain skill sharing (3 doms)</div></div>
+    <div class="kpi"><div class="label">Diff Domain · Diff Task</div><div class="val" style="color:#94a3b8;">${sum.diff_domain_diff_task}%</div><div class="hint">Off-diagonal control baseline</div></div>
+    <div class="kpi"><div class="label">6-Domain Summary Overlap</div><div class="val" style="color:#38bdf8;">${block6.mean_cross_domain_overlap_pct}%</div><div class="hint">HC · Py · SQL · Fin · Retail · Shak.</div></div>
+  `;
+
+  const short12 = ov12.cells.map(c => c.replace("healthcare__", "HC·").replace("python__", "PY·").replace("sql__", "SQL·")
+    .replace("T1_summarization", "Sum").replace("T2_extraction", "Ext").replace("T3_qa_inference", "QA").replace("T4_generation", "Gen"));
+
+  Plotly.newPlot("heatmap12", [{
+    z: block12.overlap_pct, x: short12, y: short12, type: "heatmap",
+    colorscale: "Viridis", zmin: 0, zmax: 100,
+    text: block12.overlap_pct.map(r => r.map(v => v.toFixed(1) + "%")),
+    texttemplate: "%{text}", textfont: { size: 9.5 }
+  }], {
+    ...PLOT_LAYOUT_BASE, margin: { l: 80, r: 20, t: 20, b: 85 },
+    yaxis: { autorange: "reversed" }, xaxis: { tickangle: -35 }
+  }, { responsive: true });
+
+  const dom6Labels = ov6.domains.map(d => ({
+    healthcare: "Healthcare", python: "Python", sql: "SQL",
+    finance: "Finance", retail_ops: "Retail Ops", shakespeare: "Shakespeare"
+  }[d] || d));
+
+  Plotly.newPlot("heatmap6", [{
+    z: block6.overlap_pct, x: dom6Labels, y: dom6Labels, type: "heatmap",
+    colorscale: "Plasma", zmin: 0, zmax: 100,
+    text: block6.overlap_pct.map(r => r.map(v => v.toFixed(1) + "%")),
+    texttemplate: "%{text}", textfont: { size: 11 }
+  }], {
+    ...PLOT_LAYOUT_BASE, margin: { l: 95, r: 20, t: 20, b: 85 },
+    yaxis: { autorange: "reversed" }, xaxis: { tickangle: -25 }
+  }, { responsive: true });
+
+  const tasks = Object.keys(sum.by_task_cross_domain);
+  Plotly.newPlot("barByTask", [{
+    x: tasks.map(t => t.replace(/_/g, " ")),
+    y: tasks.map(t => sum.by_task_cross_domain[t]),
+    type: "bar", marker: { color: "#a855f7" },
+    text: tasks.map(t => sum.by_task_cross_domain[t] + "%"), textposition: "outside"
+  }], {
+    ...PLOT_LAYOUT_BASE,
+    yaxis: { title: "Cross-Domain Overlap (%)", gridcolor: "#1e293b", range: [0, Math.min(100, Math.max(...Object.values(sum.by_task_cross_domain)) * 1.25 + 5)] },
+  }, { responsive: true });
+
+  const doms = Object.keys(sum.by_domain_cross_task);
+  Plotly.newPlot("barByDomain", [{
+    x: doms.map(d => d.toUpperCase()),
+    y: doms.map(d => sum.by_domain_cross_task[d]),
+    type: "bar", marker: { color: ["#10b981", "#f43f5e", "#f59e0b"] },
+    text: doms.map(d => sum.by_domain_cross_task[d] + "%"), textposition: "outside"
+  }], {
+    ...PLOT_LAYOUT_BASE,
+    yaxis: { title: "Cross-Task Overlap (%)", gridcolor: "#1e293b", range: [0, Math.min(100, Math.max(...Object.values(sum.by_domain_cross_task)) * 1.25 + 5)] },
+  }, { responsive: true });
+}
+
+// ==================== TAB 4: ATLAS ====================
+function renderAtlasTab() {
+  const anova = DATA.anova_mlp;
+  const c = anova.class_counts;
+  const p = anova.class_pct;
+
+  document.getElementById("atlasKpis").innerHTML = `
+    <div class="kpi"><div class="label">Python-Exclusive Neurons</div><div class="val" style="color:#f43f5e;">${c.python_exclusive.toLocaleString()}</div><div class="hint">${p.python_exclusive}% of 172,032 MLP neurons</div></div>
+    <div class="kpi"><div class="label">Healthcare-Exclusive Neurons</div><div class="val" style="color:#10b981;">${c.healthcare_exclusive.toLocaleString()}</div><div class="hint">${p.healthcare_exclusive}% protected medical circuit</div></div>
+    <div class="kpi"><div class="label">SQL-Exclusive Neurons</div><div class="val" style="color:#f59e0b;">${c.sql_exclusive.toLocaleString()}</div><div class="hint">${p.sql_exclusive}% SQL-specific circuit</div></div>
+    <div class="kpi"><div class="label">Shared Task/Skill Neurons</div><div class="val" style="color:#a855f7;">${c.shared_task_skill.toLocaleString()}</div><div class="hint">${p.shared_task_skill}% cross-domain skill circuit</div></div>
+  `;
+
+  const curvesContent = DATA.overlap_12x12.content_mean.topk.top_5pct.relative.layer_curves;
+  const curvesDec = DATA.overlap_12x12.decision_last3.topk.top_5pct.relative.layer_curves;
+  const layers = curvesContent.map(r => r.layer);
+
+  Plotly.newPlot("depthOverlapPlot", [
+    { x: layers, y: curvesContent.map(r => r.same_domain_diff_task), name: "Same Domain (Content)", line: { color: "#10b981", width: 2.5 } },
+    { x: layers, y: curvesContent.map(r => r.same_task_diff_domain), name: "Same Task (Content)", line: { color: "#a855f7", width: 2.5 } },
+    { x: layers, y: curvesDec.map(r => r.same_task_diff_domain), name: "Same Task (Decision Last-3)", line: { color: "#38bdf8", width: 2.5, dash: "dot" } },
+    { x: layers, y: curvesContent.map(r => r.diff_domain_diff_task), name: "Control (Diff Both)", line: { color: "#64748b", width: 1.5, dash: "dash" } },
+  ], {
+    ...PLOT_LAYOUT_BASE,
+    xaxis: { title: "Layer (0 → 27)", gridcolor: "#1e293b" },
+    yaxis: { title: "Top-5% Selective Overlap (%)", gridcolor: "#1e293b" },
+    legend: { orientation: "h", y: -0.22 }
+  }, { responsive: true });
+
+  const lp = DATA.linear_probes;
+  Plotly.newPlot("linearProbePlot", [
+    { x: lp.map(r => r.layer), y: lp.map(r => r.domain_probe_acc_pct), name: "Domain 3-Way Accuracy (%)", line: { color: "#10b981", width: 2.8 } },
+    { x: lp.map(r => r.layer), y: lp.map(r => r.task_probe_acc_pct), name: "Task 4-Way Accuracy (%)", line: { color: "#a855f7", width: 2.8 } },
+  ], {
+    ...PLOT_LAYOUT_BASE,
+    xaxis: { title: "Layer (0 → 27)", gridcolor: "#1e293b" },
+    yaxis: { title: "5-Fold CV Accuracy (%)", gridcolor: "#1e293b", range: [20, 102] },
+    legend: { orientation: "h", y: -0.22 }
+  }, { responsive: true });
+
+  // ANOVA scatter by class
+  const byCls = {};
+  anova.scatter_sample.forEach(pt => {
+    if (!byCls[pt.class]) byCls[pt.class] = { x: [], y: [], text: [] };
+    byCls[pt.class].x.push(pt.eta2_domain);
+    byCls[pt.class].y.push(pt.eta2_task);
+    byCls[pt.class].text.push(`L${pt.layer} · N#${pt.neuron}<br>η²_dom=${pt.eta2_domain}, η²_task=${pt.eta2_task}<br>Cohen d(Py-HC)=${pt.cohen_d_py_hc}`);
+  });
+  const scatterTraces = ["general", "healthcare_exclusive", "python_exclusive", "sql_exclusive", "shared_task_skill"]
+    .filter(k => byCls[k])
+    .map(k => ({
+      x: byCls[k].x, y: byCls[k].y, text: byCls[k].text, hoverinfo: "text",
+      mode: "markers", type: "scattergl", name: CLASS_LABELS[k],
+      marker: { color: CLASS_COLORS[k], size: k === "general" ? 4 : 5.5, opacity: k === "general" ? 0.35 : 0.8 }
+    }));
+  Plotly.newPlot("anovaScatterPlot", scatterTraces, {
+    ...PLOT_LAYOUT_BASE,
+    xaxis: { title: "Domain Variance Explained (η²_domain)", gridcolor: "#1e293b" },
+    yaxis: { title: "Task Variance Explained (η²_task)", gridcolor: "#1e293b" },
+    legend: { orientation: "h", y: -0.22 }
+  }, { responsive: true });
+
+  // Stacked per-layer counts
+  const pl = anova.per_layer;
+  Plotly.newPlot("layerClassBarPlot", [
+    { x: pl.map(r => r.layer), y: pl.map(r => r.count_python_exclusive), name: "Python-Exclusive", type: "bar", marker: { color: "#f43f5e" } },
+    { x: pl.map(r => r.layer), y: pl.map(r => r.count_healthcare_exclusive), name: "Healthcare-Exclusive", type: "bar", marker: { color: "#10b981" } },
+    { x: pl.map(r => r.layer), y: pl.map(r => r.count_sql_exclusive), name: "SQL-Exclusive", type: "bar", marker: { color: "#f59e0b" } },
+    { x: pl.map(r => r.layer), y: pl.map(r => r.count_shared_task_skill), name: "Shared Task/Skill", type: "bar", marker: { color: "#a855f7" } },
+  ], {
+    ...PLOT_LAYOUT_BASE, barmode: "stack",
+    xaxis: { title: "Layer (0 → 27)", gridcolor: "#1e293b" },
+    yaxis: { title: "Selective Neuron Count", gridcolor: "#1e293b" },
+    legend: { orientation: "h", y: -0.22 }
+  }, { responsive: true });
+
+  renderAttnHeatmap();
+}
+
+function renderAttnHeatmap() {
+  const metric = document.getElementById("attnMetric").value;
+  const attn = DATA.anova_attn;
+  const z = attn[metric];
+  const isSigned = metric === "cohen_d_py_vs_hc";
+  Plotly.newPlot("attnHeatmapPlot", [{
+    z: z,
+    x: Array.from({ length: attn.num_heads }, (_, i) => "H" + i),
+    y: Array.from({ length: attn.num_layers }, (_, i) => "L" + i),
+    type: "heatmap",
+    colorscale: isSigned ? [[0, "#10b981"], [0.5, "#0f172a"], [1, "#f43f5e"]] : "Viridis",
+    zmid: isSigned ? 0 : undefined,
+  }], {
+    ...PLOT_LAYOUT_BASE, margin: { l: 55, r: 20, t: 18, b: 45 },
+    yaxis: { autorange: "reversed", title: "Layer" },
+    xaxis: { title: "Attention Head (0 → 15)" },
+  }, { responsive: true });
+}
+
+// Boot
+initHeader();
+populateSelectors();
+renderXray();
+</script>
+</body>
+</html>
+"""
+
+
+def render_dashboard_html(payload: dict[str, Any], output_path: Path) -> Path:
+    """Serialize probing report + showcase traces into a self-contained interactive HTML guide."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    # Escape closing script tags defensively inside JSON payload
+    payload_json = json.dumps(payload, ensure_ascii=False).replace("</script>", "<\\/script>")
+    html = HTML_TEMPLATE.replace("__PAYLOAD_JSON__", payload_json)
+    output_path.write_text(html, encoding="utf-8")
+    return output_path
