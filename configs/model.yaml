@@ -1,0 +1,23 @@
+# Model configuration for Selective Capability Unlearning (Case Study: Qwen3-1.7B)
+model_id: "Qwen/Qwen3-1.7B"
+local_dir: "models/Qwen3-1.7B"
+
+# Device & precision (auto resolves to Apple MPS on M1 MacBook Air)
+device: "auto"
+dtype: "bfloat16" # Falls back safely to float16 if MPS bfloat16 is unsupported
+
+# Qwen3-specific control: disable chain-of-thought <think> blocks during probing & direct eval
+enable_thinking: false
+
+# Deterministic generation defaults for reproducible baselines
+generation:
+  do_sample: false
+  max_new_tokens: 256
+  temperature: 0.0
+
+# Verified expected architecture for Qwen/Qwen3-1.7B (used for sanity assertions)
+expected_architecture:
+  num_hidden_layers: 28
+  hidden_size: 2048
+  intermediate_size: 6144
+  num_attention_heads: 16

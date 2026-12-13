@@ -1,0 +1,26 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Heavy local artifacts (downloaded reproducibly via scripts/)
+models/*
+!models/.gitkeep
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Results & checkpoints
+results/**/*.pt
+results/**/*.safetensors
+results/**/*.npz
+results/**/*.npy
+
+# OS / Editor / Jupyter
+.DS_Store
+.ipynb_checkpoints/
+.env
