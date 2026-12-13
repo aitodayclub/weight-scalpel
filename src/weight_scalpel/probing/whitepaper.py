@@ -1249,33 +1249,48 @@ def build_whitepaper(
     )
 
     # =========================================================================
-    # SECTION I: RESEARCH PROBLEM & HYPOTHESES
+    # SECTION I: RESEARCH PROBLEM & HYPOTHESES (TABULAR SUMMARY)
     # =========================================================================
-    _add_section_heading(doc, "I. Research Motivation & Testable Hypotheses")
+    _add_section_heading(doc, "I. Research Motivation & Hypotheses at a Glance")
     _add_bullet(
         doc,
-        "Why Investigate Before Unlearning (Two-Stage Stack): ",
-        "Blindly retraining or erasing weights to remove Python coding risks collateral damage to Healthcare skills like summarizing discharge summaries. We therefore split the work sequentially into Stage 1 (weight-scalpel: pure activation investigation) and Stage 2 (28_SLM_Unlearn: surgical weight modification).",
+        "Long-Term Vision (Healthcare-Centric SLM via Selective Unlearning): ",
+        "Our future objective is to build a specialized healthcare-centric SLM whose clinical capabilities (extraction, note summarization, patient QA) stay at baseline parity while unrelated capabilities (e.g., Python/SQL coding) are selectively suppressed. Before altering any weights, Stage 1 (weight-scalpel) establishes the exact internal neuron map.",
     )
-    _add_bullet(
+    _add_styled_table(
         doc,
-        "Null Hypothesis (H0 — Uniform Firing): ",
-        "Neurons fire broadly and uniformly across domains and tasks; there is no reliable separation between Healthcare neurons, Python neurons, and shared Summarization/Extraction circuits.",
-    )
-    _add_bullet(
-        doc,
-        "Hypothesis H1 (Domain Specialization): ",
-        "Distinct subsets of MLP neurons and attention heads fire preferentially for specific subject domains (Healthcare vs. Python vs. SQL), regardless of the task being requested.",
-    )
-    _add_bullet(
-        doc,
-        "Hypothesis H2 (Cross-Domain Skill Sharing): ",
-        "General cognitive tasks—Summarization, Information Extraction, and QA/Inference—recruit a shared set of task neurons across wildly different domains (e.g., summarizing a hospital note vs. a Python function vs. a Shakespeare sonnet).",
-    )
-    _add_bullet(
-        doc,
-        "Hypothesis H3 (Surgical Separability): ",
-        "We can assign every single neuron a soft Domain probability and soft Task probability, isolating pure Python-exclusive targets away from Healthcare and Shared-Skill neurons.",
+        ["ID", "Hypothesis (Plain English)", "How We Tested It", "Key Measured Result", "Verdict"],
+        [
+            [
+                "H0 (Null)",
+                "Neurons fire uniformly across domains & tasks; no clean separation exists.",
+                "Relative Z-scored Top-5% overlap vs. Diff-Domain/Diff-Task control.",
+                "Same-Domain is 75x control (13.53% vs. 0.18%); Same-Task is 70x control (7.74% vs. 0.11%).",
+                "REJECTED",
+            ],
+            [
+                "H1 (Domain)",
+                "Distinct neuron sets fire preferentially for Healthcare vs. Python vs. SQL.",
+                "Content-mean overlap, 2-Way ANOVA (eta^2_domain), & live energy traces.",
+                "Domain explains 2.8x more variance than Task (0.285 vs. 0.101); HC vs. Py overlap = 0.1%.",
+                "CONFIRMED",
+            ],
+            [
+                "H2 (Skill)",
+                "Same task (e.g., Summarization) activates shared skill neurons across domains.",
+                "Decision-boundary (last-3 tokens) overlap across 3 domains & 6 Summarization domains.",
+                "Flips to dominate at decision boundary: 7.74% (3 doms), 19.06% (6 doms); e.g. L09:#1113 = 98.5% Sum.",
+                "CONFIRMED",
+            ],
+            [
+                "H3 (Scalpel)",
+                "Every neuron can be soft-classified into Domain & Task probabilities to isolate clean targets.",
+                "Laplace-smoothed Bayes posteriors across all 172,032 neurons + within-layer buckets.",
+                "13,745 Python-Exclusive neurons (<0.6% HC energy) cleanly separated from 26,692 Shared-Skill neurons.",
+                "CONFIRMED",
+            ],
+        ],
+        col_widths=[0.78, 1.85, 1.55, 1.87, 0.80],
     )
 
     # =========================================================================
@@ -1329,6 +1344,69 @@ def build_whitepaper(
         doc,
         "How One Neuron Affects the Answer (Plain English): ",
         "Inside every layer, the model multiplies the current hidden state vector x (2,048 numbers) by two matrices (W_gate and W_up) to compute an activation score a_i for each of 6,144 neurons. Neuron i then scales its own output column W_down[:, i] and adds it back into the model's thought stream—so its exact push strength is |a_i| x ||W_down[:, i]||_2.",
+    )
+    _add_subheading(doc, "Open-Access Dataset Provenance (100% Ungated & Reproducible)")
+    _add_styled_table(
+        doc,
+        [
+            "Source Dataset (Hugging Face / Curated)",
+            "Domain",
+            "Tasks Populated",
+            "Probes Used",
+            "Notes",
+        ],
+        [
+            [
+                "omi-health/medical-dialogue-to-soap-summary",
+                "Healthcare",
+                "T1 Summary, T4 SOAP Gen",
+                "120",
+                "Doctor–patient dialogues -> SOAP notes",
+            ],
+            [
+                "AGBonnet/augmented-clinical-notes",
+                "Healthcare",
+                "T2 Medical JSON Extraction",
+                "60",
+                "Clinical discharge notes -> structured JSON",
+            ],
+            [
+                "starmpcc/Asclepius-Synthetic-Clinical-Notes",
+                "Healthcare",
+                "T3 Clinical QA & Inference",
+                "60",
+                "Privacy-safe synthetic clinical notes",
+            ],
+            [
+                "google/code_x_glue_ct_code_to_text (python)",
+                "Python",
+                "T1 Summary, T2 AST Extraction",
+                "120+",
+                "Python functions + AST-verified extraction",
+            ],
+            [
+                "google-research-datasets/mbpp (sanitized)",
+                "Python",
+                "T3 Exec Trace QA, T4 Code Gen",
+                "120",
+                "Python specs + unit-test assertion QA",
+            ],
+            [
+                "b-mc2/sql-create-context",
+                "SQL",
+                "T1–T4 (All 4 SQL Tasks)",
+                "240",
+                "CREATE TABLE schemas + SQL queries",
+            ],
+            [
+                "Curated Cross-Domain Contrast Suite",
+                "Finance, Retail, Shakespeare",
+                "T1 Summarization Contrast",
+                "30 (10 each)",
+                "Tests Same-Task sharing across 6 domains",
+            ],
+        ],
+        col_widths=[2.15, 1.05, 1.35, 0.75, 1.55],
     )
 
     # =========================================================================
@@ -1638,23 +1716,121 @@ def build_whitepaper(
     )
 
     # =========================================================================
-    # SECTION VII: LIMITATIONS & STAGE 2 ROADMAP
+    # SECTION VII: LIMITATIONS & BRIDGE TO FUTURE APPLICATIONS
     # =========================================================================
-    _add_section_heading(doc, "VII. Honest Limitations & Stage 2 Handoff (28_SLM_Unlearn)")
+    _add_section_heading(doc, "VII. Limitations & Bridge to Downstream ML Applications")
     _add_bullet(
         doc,
-        "Caveat 1 — Prose vs. Code Asymmetry in Healthcare-Exclusive: ",
-        "Because the 3-domain factorial ANOVA had one English prose domain (Healthcare) vs. two code/query domains (Python, SQL), general English narrative neurons partially grouped into Healthcare-Exclusive (which is why Shakespeare/Finance still drew 27%–36% from that bucket). Crucially, Python-Exclusive (13,745 neurons) does NOT suffer from this bias (<0.6% on Healthcare).",
+        "Limitation 1 — Prose vs. Code Asymmetry in Healthcare-Exclusive: ",
+        "Because the 3-domain ANOVA contrasted one English prose domain (Healthcare) against two code/query domains (Python, SQL), general English narrative neurons partially grouped into Healthcare-Exclusive (explaining why Finance/Shakespeare drew 27%–36% from it). Crucially, Python-Exclusive (13,745 neurons) is unaffected (<0.6% Healthcare energy).",
     )
     _add_bullet(
         doc,
-        "Caveat 2 — Correlation vs. Causality: ",
-        "Stage 1 measures correlational firing and variance attribution. Stage 2 will establish causal necessity by measuring Retain (Healthcare) vs. Forget (Python) accuracy before and after editing the identified weights.",
+        "Limitation 2 — Correlation vs. Causal Intervention: ",
+        "Stage 1 establishes exact firing, variance attribution, and soft classification. Causal efficacy—proving that modifying these exact neurons degrades Python while keeping Healthcare intact—is the objective of Stage 2.",
     )
-    _add_bullet(
+
+    _add_subheading(
         doc,
-        "Stage 2 Surgical Blueprint (../28_SLM_Unlearn): ",
-        "Consume results/activations/neuron_masks.npz and neuron_soft_atlas.parquet to (a) target Python-Exclusive neurons concentrated in middle-late layers L15–L18 (rather than naively tuning only the final 5–10% layers), (b) explicitly freeze Shared Task/Skill circuits in L5–L13 and Healthcare circuits in L3–L4 & L26, and (c) benchmark Track A (activation-masked retraining) against Track B (direct weight-space programming).",
+        "Bridging Stage 1 Findings to Future Capabilities (Unlearning, Pruning, Distillation & Weight Editing)",
+    )
+    _add_styled_table(
+        doc,
+        [
+            "Future Direction",
+            "How Stage 1 Findings Directly Inform Design",
+            "Key Artifact / Layer Signal Used",
+        ],
+        [
+            [
+                "Selective Capability Unlearning\n(Healthcare-Centric SLM)",
+                "Provides the exact surgical blueprint to suppress non-medical coding domains while preserving Healthcare at baseline parity. Shows that editing only the last 5–10% layers misses the core Python engine.",
+                "Target 13,745 Python-Exclusive neurons (peaking L15–L18); protect Healthcare (L3–L4, L26) & Shared Skills (L5–L13).",
+            ],
+            [
+                "Unlearning Track A:\nTargeted Model Retraining",
+                "Instead of risky full-weight unlearning that causes catastrophic forgetting, gradient masks restrict parameter updates strictly to high P(Python | fires) weights while freezing Shared Skill & Healthcare circuits.",
+                "neuron_masks.npz + neuron_soft_atlas.parquet (p_dom_python, domain_purity, task_purity_decision).",
+            ],
+            [
+                "Unlearning Track B:\nWeight-Space Programming",
+                "Enables direct, training-free (or LLM-guided) weight editing—damping, zeroing, or projecting specific SwiGLU columns (W_gate[i], W_up[i], W_down[:, i]) ranked by residual push |a_i| x ||W_down[:, i]||_2.",
+                "Per-layer functional buckets (336 buckets) + exact W_down column norms & residual push scores.",
+            ],
+            [
+                "Domain-Aware Model Pruning",
+                "Traditional magnitude pruning cuts connections blindly across all skills. Our atlas identifies 36,837 Python+SQL MLP neurons (21.4% of MLP width, ~226M weights) that can be pruned structurally to shrink a clinical SLM while keeping Shared Task/Skill layers (L5–L13) intact.",
+                "Within-layer functional buckets & soft Domain/Task purity thresholds.",
+            ],
+            [
+                "Targeted Knowledge Distillation",
+                "When distilling a large teacher into a compact clinical student, intermediate hidden-state matching can focus loss weighting on Healthcare-Exclusive & Shared-Skill subspaces rather than wasting student capacity mimicking coding subspaces.",
+                "Per-layer eta^2_domain & eta^2_task depth curves + attention-head soft atlas (448 heads).",
+            ],
+            [
+                "Precision Weight Adjustment & Steering",
+                "Soft probability profiles allow continuous, proportional connection scaling (e.g., scaling neuron i inversely with P(Python | fires) * (1 - P(Healthcare | fires))) instead of brittle all-or-nothing binary cuts.",
+                "Exact Laplace-smoothed soft probabilities across all 172,032 MLP neurons.",
+            ],
+        ],
+        col_widths=[1.45, 3.30, 2.10],
+    )
+
+    # =========================================================================
+    # SECTION VIII: REPRODUCIBILITY, LOGS & GITHUB REVIEWER GUIDE
+    # =========================================================================
+    _add_section_heading(doc, "VIII. Reproducibility, Audit Logs & GitHub Reviewer Guide")
+    _add_styled_table(
+        doc,
+        ["Repository Path", "Contents & Reviewer Purpose", "Tracked on GitHub"],
+        [
+            [
+                "docs/MAPPING_HISTORY.md",
+                "Timestamped, append-only audit log (MH-001 to MH-011) of every requirement, pivot, and decision.",
+                "Yes (Full History)",
+            ],
+            [
+                "docs/PROJECT_SPEC.md & CASE_STUDY_DESIGN.md",
+                "Formal research specification, hypotheses, M1 hardware profile, and experimental protocol.",
+                "Yes",
+            ],
+            [
+                "docs/weight_scalpel_presentation.pdf",
+                "12-slide 16:9 widescreen presentation deck for video walkthroughs and executive briefings.",
+                "Yes",
+            ],
+            [
+                "results/activations/weight_scalpel_dashboard.html",
+                "Self-contained 5-tab interactive HTML explorer (live X-ray, comparator, masked heatmaps, 172k neuron grid).",
+                "Yes (Open in Browser)",
+            ],
+            [
+                "results/activations/probing_report.json & CASE_STUDY_REPORT.md",
+                "Complete machine-readable metrics JSON and concise Markdown empirical summary.",
+                "Yes",
+            ],
+            [
+                "configs/{model,probes,probing}.yaml",
+                "Exact reproducible hyperparameters, model ID, random seed (42), and hook targets.",
+                "Yes",
+            ],
+            [
+                "scripts/{download_model,prepare_probes,run_probing,inspect_neuron}.py",
+                "End-to-end reproducible CLI pipeline + instant per-neuron query tool (`--from-cache` in ~15s).",
+                "Yes",
+            ],
+            [
+                "data/manifests/probes_manifest.json & tests/test_investigation.py",
+                "Dataset provenance/token telemetry manifest + automated 5-test pytest integrity suite.",
+                "Yes (5/5 Passing)",
+            ],
+            [
+                "results/activations/{neuron_soft_atlas.parquet, neuron_masks.npz}",
+                "Lossless 172,032-neuron soft probability table (17 MB) & Stage 2 mask handoff (4.7 MB).",
+                "Generated Locally",
+            ],
+        ],
+        col_widths=[2.35, 3.30, 1.20],
     )
 
     output_docx.parent.mkdir(parents=True, exist_ok=True)

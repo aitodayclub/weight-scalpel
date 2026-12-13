@@ -58,6 +58,7 @@ select = ["E", "F", "I", "UP", "B"]
 "src/weight_scalpel/probing/report.py" = ["E501"]
 "src/weight_scalpel/probing/contrast_sets.py" = ["E501"]
 "src/weight_scalpel/probing/whitepaper.py" = ["E501"]
+"src/weight_scalpel/probing/presentation.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

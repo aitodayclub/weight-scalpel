@@ -32,6 +32,7 @@ This file tracks **every initial requirement, new feature, scope modification, a
 | **MH-008** | `2026-12-13 16:44 IST` | Visual Upgrade: Full 172k Color-Coded Per-Neuron Canvas | Upgraded Tab 5 of `weight_scalpel_dashboard.html` with a packed uint8 binary atlas of ALL `172,032` individual neurons (`28 × 6,144`) rendered as an interactive color-coded `96 × 64` per-neuron visual grid per layer, with Color-By toggles (Domain Soft RGB, Task Soft Color, 12 Functional Buckets, Domain-vs-Task Dominance), Raw-Index vs. Bucket-Sorted layout toggle, live hover/click inspector, and neuron-ID crosshair finder. | `src/weight_scalpel/probing/soft_atlas.py`, `src/weight_scalpel/probing/dashboard.py`, `scripts/run_probing.py`, `results/activations/weight_scalpel_dashboard.html`, `docs/MAPPING_HISTORY.md` | Completed |
 | **MH-009** | `2026-12-13 16:52 IST` | Deliverable: IEEE-Grade White Paper (`.docx`) | Added reproducible white paper generator (`scripts/build_whitepaper.py` + `src/weight_scalpel/probing/whitepaper.py`) producing 6 publication-grade 300-DPI figures (architecture/SwiGLU diagram, double dissociation & 28-layer curves, 12×12 & 6×6 heatmaps, ANOVA atlas, Layer 17 raw-vs-bucket visual proof, live Input→Firing→Output walkthroughs) embedded into a human-friendly, IEEE-grade Word white paper (`docs/weight_scalpel_whitepaper.docx`). | `pyproject.toml`, `scripts/build_whitepaper.py`, `src/weight_scalpel/probing/whitepaper.py`, `docs/whitepaper_figures/*`, `docs/weight_scalpel_whitepaper.docx`, `docs/MAPPING_HISTORY.md` | Completed |
 | **MH-010** | `2026-12-13 17:27 IST` | Visual Polish: Masked-Diagonal Heatmaps | Masked trivial `100%` self-overlap diagonals (neutral slate `—`) and switched all `12×12` and `6×6` overlap heatmaps in both `weight_scalpel_dashboard.html` and `docs/weight_scalpel_whitepaper.docx` (`fig3_overlap_heatmaps.png`) to off-diagonal auto-scaled high-contrast palettes (`PowerNorm` / off-diagonal quantile scaling) so off-diagonal domain & task structure pops clearly. | `src/weight_scalpel/probing/dashboard.py`, `src/weight_scalpel/probing/whitepaper.py`, `results/activations/weight_scalpel_dashboard.html`, `docs/whitepaper_figures/fig3_overlap_heatmaps.png`, `docs/weight_scalpel_whitepaper.docx`, `docs/MAPPING_HISTORY.md` | Completed |
+| **MH-011** | `2026-12-13 17:40 IST` | White Paper Review + 16:9 Video Slide Deck PDF | Reviewed & upgraded `docs/weight_scalpel_whitepaper.docx` with skimmable tabular structures (Hypotheses & Verdicts, Dataset Provenance, GitHub Artifact/Log Index, and a dedicated Bridge Table connecting findings to Selective Unlearning [Retraining & Weight-Space Programming], Domain-Aware Pruning, Targeted Distillation, and Weight Adjustment); built a 12-slide 16:9 widescreen presentation PDF (`docs/weight_scalpel_presentation.pdf`) tailored for video storytelling; updated `README.md` for GitHub reviewers. | `src/weight_scalpel/probing/whitepaper.py`, `src/weight_scalpel/probing/presentation.py`, `scripts/build_whitepaper.py`, `scripts/build_presentation.py`, `docs/weight_scalpel_whitepaper.docx`, `docs/weight_scalpel_presentation.pdf`, `README.md`, `docs/MAPPING_HISTORY.md` | Completed |
 
 ---
 
@@ -256,5 +257,26 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Updated `renderOverlapTab()` in `src/weight_scalpel/probing/dashboard.py` to mask diagonal entries (`null` / neutral slate `"—"`) and auto-scale color bounds strictly from off-diagonal min/max (with crisp non-linear high-contrast stops).
 - Updated `generate_fig3_heatmaps()` in `src/weight_scalpel/probing/whitepaper.py` to mask `i == j` (`np.nan` rendered in neutral slate `"—"`) and apply `matplotlib.colors.PowerNorm(gamma=0.55)` over off-diagonal bounds (`YlOrRd` / `PuBuGn` / `magma_r`-style crisp sequential palette).
 - Rebuilt `results/activations/weight_scalpel_dashboard.html`, `docs/whitepaper_figures/fig3_overlap_heatmaps.png`, and `docs/weight_scalpel_whitepaper.docx`.
+
+---
+
+### [MH-011] White Paper Tabular Review, Future-Bridge Synthesis & 16:9 Video Presentation PDF
+
+- **Timestamp:** `2026-12-13 17:40 IST (+05:30)`
+- **Change Type:** `Documentation Polish + Executive Slide Deck Deliverable`
+- **Status:** `Completed (All 12 slides visually inspected, DOCX verified, ruff 0 errors, pytest 5/5 passed)`
+
+#### User Request Captured
+1. **White Paper Review & Skimmable Tables (`docs/weight_scalpel_whitepaper.docx`):**
+   - Review and strengthen the white paper with crisp tabular structures covering Hypotheses & Verdicts, Dataset Provenance, GitHub Artifact/Log Auditability, and a clear future direction toward Selective Capability Unlearning (building a Healthcare-centric SLM while suppressing non-medical domains).
+2. **Bridge to Downstream ML Applications:**
+   - Connect Stage 1's empirical findings directly to **Model Pruning**, **Model Distillation**, **Precision Weight Adjustment**, and **Selective Capability Unlearning** (both *Targeted Retraining* and *Weight-Space Programming*)—as a conceptual bridge rather than a premature Stage 2 tutorial.
+3. **Widescreen Presentation PDF (`docs/weight_scalpel_presentation.pdf`):**
+   - Build a clean, composed, slide-by-slide 16:9 presentation PDF suitable for screen-recording a walkthrough video telling the complete story: Problem Statement → Thought Process → Model & Datasets → Hypotheses → Architecture → Empirical Results → Limitations → Future Bridge.
+
+#### Mapping to Project Artifacts
+- Upgrading `src/weight_scalpel/probing/whitepaper.py` & regenerating `docs/weight_scalpel_whitepaper.docx`.
+- Adding `src/weight_scalpel/probing/presentation.py` & `scripts/build_presentation.py` to generate 12-slide 16:9 `docs/weight_scalpel_presentation.pdf`.
+- Updating `README.md` with a clean reviewer navigation table linking all white paper, slide deck, interactive HTML, and mapping history artifacts.
 
 ---
