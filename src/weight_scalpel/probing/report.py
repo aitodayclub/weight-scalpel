@@ -108,6 +108,24 @@ def render_case_study_report(payload: dict[str, Any], output_path: Path) -> Path
         ]
     )
 
+    if "soft_atlas" in payload:
+        sa = payload["soft_atlas"]["global_summary"]
+        lines.extend(
+            [
+                "---",
+                "",
+                "## 4. Per-Neuron Soft Domain & Task Classification Atlas (`172,032` MLP Neurons + `448` Heads)",
+                "",
+                f"- **High Domain Purity Neurons (`Purity ≥ 0.50`):** `{sa['high_domain_purity_neurons_ge_0_5']:,}` (`{sa['high_domain_purity_pct']}%`)",
+                f"- **High Task Purity Neurons (`Purity ≥ 0.35`, Decision Boundary):** `{sa['high_task_purity_neurons_ge_0_35']:,}` (`{sa['high_task_purity_pct']}%`)",
+                "- **Within-Layer Soft Functional Buckets (`28 × 12 = 336` buckets) vs. Naive Adjacent-Index Slices:**",
+                f"  - Mean Domain Purity: **`{sa['functional_bucket_mean_dom_purity']:.4f}`** (Functional) vs. **`{sa['adjacent_bucket_mean_dom_purity']:.4f}`** (Adjacent Index) — **`{sa['functional_vs_adjacent_dom_gain_x']}×` sharper**!",
+                f"  - Mean Task Purity: **`{sa['functional_bucket_mean_task_purity']:.4f}`** (Functional) vs. **`{sa['adjacent_bucket_mean_task_purity']:.4f}`** (Adjacent Index) — **`{sa['functional_vs_adjacent_task_gain_x']}×` sharper**!",
+                "- **Lossless Queryable Tables:** `results/activations/neuron_soft_atlas.parquet` & `attention_soft_atlas.parquet` (queryable via `scripts/inspect_neuron.py`).",
+                "",
+            ]
+        )
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text("\n".join(lines), encoding="utf-8")
     return output_path

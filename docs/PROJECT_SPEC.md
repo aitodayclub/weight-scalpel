@@ -1,8 +1,8 @@
 ---
 title: "weight-scalpel — Mechanistic Activation Investigation (Stage 1)"
 document_type: "Project Specification"
-version: "0.4.0"
-status: "Active — Stage 1 Investigation Only (Qwen3-1.7B)"
+version: "0.5.0"
+status: "Active — Stage 1 Investigation + 172k Soft Neuron Atlas (Qwen3-1.7B)"
 created: "2026-12-13"
 last_updated: "2026-12-13"
 change_log: "./MAPPING_HISTORY.md"
@@ -76,9 +76,12 @@ Let $A(d, t)$ denote the active selective neurons for domain $d$ and task $t$:
    - **Side-by-Side Question Comparator:** Compare any two questions to view live Top-k selective neuron overlap %, Shared vs. Unique counts, and a 28-layer overlap curve.
    - **Domain vs. Task Overlap Matrices:** Interactive `12 × 12` heatmap (switchable across `Relative vs. Raw`, `Top 1%/5%/10%`, `Content vs. Decision-Last3`) + **`6 × 6` Cross-Domain Summarization Heatmap**.
    - **Layer Depth Profile & 2-Way ANOVA Quadrant Map:** Layer `0 → 27` Domain vs. Task dominance curves, `28 × 16` Attention Head selectivity heatmap, and per-layer breakdown of `Python-Exclusive`, `Healthcare-Exclusive`, `SQL-Exclusive`, and `Shared-Skill` neurons.
-2. **`results/activations/probing_report.json`** — Complete structured quantitative metrics.
-3. **`results/activations/neuron_masks.npz`** — Full-model 172,032-neuron ANOVA scores, selectivity scores, and surgical class IDs ready for Stage 2 (`../28_SLM_Unlearn`).
-4. **`results/activations/CASE_STUDY_REPORT.md`** — Formal written summary of all Stage 1 empirical findings.
+   - **Soft Neuron & Bucket Atlas (Tab 5 — `MH-007`):** Layer-by-layer (`0 → 27`) within-layer soft functional buckets (`12`/layer = `336` buckets) benchmarked against naive adjacent-index buckets, plus a searchable per-neuron soft Domain & Task probability inspector.
+2. **`results/activations/neuron_soft_atlas.parquet`** — Lossless 172,032-row table with exact conditional firing rates $P(\text{fires}\mid d)$, $P(\text{fires}\mid t)$, Bayesian soft posteriors $P(d\mid \text{fires})$, $P(t\mid \text{fires})$ (both `content_mean` & `decision_last3`), 6-domain Summarization posteriors, normalized-entropy purity scores, and within-layer soft bucket memberships.
+3. **`results/activations/probing_report.json`** — Complete structured quantitative metrics.
+4. **`results/activations/neuron_masks.npz`** — Full-model 172,032-neuron ANOVA scores, selectivity scores, and surgical class IDs ready for Stage 2 (`../28_SLM_Unlearn`).
+5. **`results/activations/CASE_STUDY_REPORT.md`** — Formal written summary of all Stage 1 empirical findings.
+6. **`scripts/inspect_neuron.py`** — Fast CLI for querying any specific `(layer, neuron)`, top Domain/Task soft specialists, or layer bucket summaries.
 
 ---
 

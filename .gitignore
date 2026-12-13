@@ -14,11 +14,13 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 
-# Results & checkpoints
+# Results & checkpoints (heavy binary caches kept local; reports & interactive HTML tracked)
 results/**/*.pt
 results/**/*.safetensors
 results/**/*.npz
 results/**/*.npy
+results/**/*.parquet
+results/**/showcase_traces.json
 
 # OS / Editor / Jupyter
 .DS_Store

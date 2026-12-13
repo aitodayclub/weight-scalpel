@@ -147,6 +147,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <button onclick="switchTab('compare', this)">2. Side-by-Side Question Comparator</button>
   <button onclick="switchTab('overlap', this)">3. Domain vs. Task Overlap % Matrices</button>
   <button onclick="switchTab('atlas', this)">4. Depth Profile (0→27) &amp; ANOVA Circuit Atlas</button>
+  <button onclick="switchTab('soft', this)">5. Soft Neuron &amp; Bucket Atlas (172k)</button>
 </nav>
 
 <main>
@@ -365,6 +366,80 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div id="attnHeatmapPlot" style="height:420px;"></div>
     </div>
   </section>
+
+  <!-- ==================== TAB 5: SOFT NEURON & WITHIN-LAYER BUCKET ATLAS ==================== -->
+  <section id="tab-soft" class="tab-pane">
+    <div class="grid-4" id="softKpis"></div>
+
+    <div class="card">
+      <h2>Within-Layer Functional Soft Buckets vs. Naive Adjacent-Index Buckets (Layers 0 → 27)</h2>
+      <p class="sub">Because Transformer MLP neurons are permutation-invariant, slicing adjacent indices (<code>#0..511</code>, <code>#512..1023</code>, ...) blurs signals into flat averages. Soft functional clustering strictly inside each layer produces dramatically sharper logical buckets.</p>
+      <div id="softGainPlot" style="height:320px;"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="softLayerTitle">Layer 17 — 12 Within-Layer Soft Functional Buckets</h2>
+      <p class="sub">Every bucket lives strictly inside the selected layer. Click any bucket row to filter the neuron-by-neuron table below (full lossless 172,032-neuron table is also persisted in <code>results/activations/neuron_soft_atlas.parquet</code>).</p>
+      <div class="controls">
+        <label style="font-size:13px;color:var(--muted);">Select Layer (0 → 27):</label>
+        <input id="softLayerSlider" type="range" min="0" max="27" value="17" oninput="renderSoftLayer(+this.value)" />
+        <span id="softLayerBadge" class="badge">Layer 17</span>
+        <button class="pill" onclick="clearBucketFilter()">Show All Buckets in Layer</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Bucket</th><th>Auto Functional Label</th><th>Neurons</th><th>Weights</th>
+              <th>Domain Soft % (HC / Py / SQL)</th><th>Task Soft % (Decision: Sum / Ext / QA / Gen)</th>
+              <th>Dom Purity</th><th>Task Purity</th>
+            </tr>
+          </thead>
+          <tbody id="softBucketsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="softNeuronsTitle">Neuron-by-Neuron Soft Classification — Layer 17</h2>
+      <p class="sub">Every neuron carries both a <b>Domain Soft Posterior</b> (sums to 100%) and a <b>Task Soft Posterior</b> at the decision boundary (sums to 100%), plus conditional firing rates and 6-domain Summarization probabilities.</p>
+      <div class="controls">
+        <label style="font-size:12.5px;color:var(--muted);">Sort / Focus By:</label>
+        <select id="softSortBy" onchange="renderSoftNeuronsTable()">
+          <option value="dp">Highest Domain Purity</option>
+          <option value="tp">Highest Task Purity (Decision)</option>
+          <option value="dom_0">P(Healthcare | fires)</option>
+          <option value="dom_1">P(Python | fires)</option>
+          <option value="dom_2">P(SQL | fires)</option>
+          <option value="td_0">P(Summarization | fires)</option>
+          <option value="td_1">P(Extraction | fires)</option>
+          <option value="td_2">P(QA/Inference | fires)</option>
+          <option value="td_3">P(Generation | fires)</option>
+          <option value="s6_3">P(Finance Summary | fires)</option>
+          <option value="s6_4">P(Retail Ops Summary | fires)</option>
+          <option value="s6_5">P(Shakespeare Summary | fires)</option>
+        </select>
+        <label style="font-size:12.5px;color:var(--muted);">Filter Neuron #:</label>
+        <input id="softNeuronSearch" type="text" placeholder="e.g. 1042" oninput="renderSoftNeuronsTable()" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;width:120px;font-size:13px;" />
+        <span id="softFilterBadge" style="font-size:12px;color:var(--accent);"></span>
+      </div>
+      <div style="overflow-x:auto;max-height:460px;overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Layer:Neuron</th><th>Bucket (Soft %)</th>
+              <th>Domain Soft % (HC / Py / SQL)</th>
+              <th>Task Soft % (Sum / Ext / QA / Gen)</th>
+              <th>Fire % (HC / Py / SQL)</th>
+              <th>6-Dom Sum % (HC/Py/SQL/Fin/Ret/Shk)</th>
+              <th>Dom Pur</th><th>Task Pur</th>
+            </tr>
+          </thead>
+          <tbody id="softNeuronsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -403,6 +478,7 @@ function switchTab(id, btn) {
   if (id === "compare") renderComparator();
   if (id === "overlap") renderOverlapTab();
   if (id === "atlas") renderAtlasTab();
+  if (id === "soft") renderSoftTab();
 }
 
 function initHeader() {
@@ -858,6 +934,126 @@ function renderAttnHeatmap() {
     yaxis: { autorange: "reversed", title: "Layer" },
     xaxis: { title: "Attention Head (0 → 15)" },
   }, { responsive: true });
+}
+
+// ==================== TAB 5: SOFT NEURON & BUCKET ATLAS ====================
+let softCurrentLayer = 17;
+let softBucketFilter = null;
+
+function miniBar(vals, colors) {
+  const segs = vals.map((v, i) => `<div style="width:${v}%;background:${colors[i]};height:100%;" title="${v}%"></div>`).join("");
+  return `<div style="display:flex;height:8px;width:130px;border-radius:4px;overflow:hidden;background:#0a0f1c;border:1px solid #1e293b;margin-top:3px;">${segs}</div>`;
+}
+
+function renderSoftTab() {
+  if (!DATA.soft_atlas) return;
+  const g = DATA.soft_atlas.global_summary;
+  document.getElementById("softKpis").innerHTML = `
+    <div class="kpi"><div class="label">Soft-Classified Neurons</div><div class="val" style="color:#38bdf8;">${g.total_mlp_neurons.toLocaleString()}</div><div class="hint">+ 448 Attention Heads (~1.41B weights)</div></div>
+    <div class="kpi"><div class="label">High Domain Purity (≥0.50)</div><div class="val" style="color:#10b981;">${g.high_domain_purity_neurons_ge_0_5.toLocaleString()}</div><div class="hint">${g.high_domain_purity_pct}% of all MLP neurons</div></div>
+    <div class="kpi"><div class="label">High Task Purity (≥0.35)</div><div class="val" style="color:#a855f7;">${g.high_task_purity_neurons_ge_0_35.toLocaleString()}</div><div class="hint">${g.high_task_purity_pct}% (Decision Boundary)</div></div>
+    <div class="kpi"><div class="label">Functional vs. Adjacent Gain</div><div class="val" style="color:#fbbf24;">${g.functional_vs_adjacent_dom_gain_x}×</div><div class="hint">Dom purity: ${g.functional_bucket_mean_dom_purity} vs ${g.adjacent_bucket_mean_dom_purity}</div></div>
+  `;
+
+  const ls = DATA.soft_atlas.layers;
+  const xs = ls.map(r => r.layer);
+  Plotly.newPlot("softGainPlot", [
+    { x: xs, y: ls.map(r => r.functional_bucket_mean_dom_purity), name: "Functional Buckets — Domain Purity", line: { color: "#10b981", width: 2.8 } },
+    { x: xs, y: ls.map(r => r.adjacent_bucket_mean_dom_purity), name: "Adjacent-Index Buckets — Domain Purity", line: { color: "#64748b", width: 1.8, dash: "dash" } },
+    { x: xs, y: ls.map(r => r.functional_bucket_mean_task_purity), name: "Functional Buckets — Task Purity", line: { color: "#a855f7", width: 2.8 } },
+    { x: xs, y: ls.map(r => r.adjacent_bucket_mean_task_purity), name: "Adjacent-Index Buckets — Task Purity", line: { color: "#94a3b8", width: 1.5, dash: "dot" } },
+  ], {
+    ...PLOT_LAYOUT_BASE,
+    xaxis: { title: "Layer (0 → 27)", gridcolor: "#1e293b" },
+    yaxis: { title: "Mean Bucket Purity (1 - H_norm)", gridcolor: "#1e293b" },
+    legend: { orientation: "h", y: -0.25 },
+  }, { responsive: true });
+
+  renderSoftLayer(softCurrentLayer);
+}
+
+function clearBucketFilter() {
+  softBucketFilter = null;
+  renderSoftNeuronsTable();
+}
+
+function selectBucketFilter(bid) {
+  softBucketFilter = (softBucketFilter === bid) ? null : bid;
+  renderSoftNeuronsTable();
+}
+
+function renderSoftLayer(l) {
+  softCurrentLayer = Math.max(0, Math.min(27, l));
+  softBucketFilter = null;
+  document.getElementById("softLayerSlider").value = softCurrentLayer;
+  document.getElementById("softLayerBadge").textContent = "Layer " + softCurrentLayer;
+  document.getElementById("softLayerTitle").textContent = `Layer ${softCurrentLayer} — ${DATA.soft_atlas.num_buckets_per_layer} Within-Layer Soft Functional Buckets`;
+  document.getElementById("softNeuronsTitle").textContent = `Neuron-by-Neuron Soft Classification — Layer ${softCurrentLayer}`;
+
+  const info = DATA.soft_atlas.layers[softCurrentLayer];
+  const domCols = ["#10b981", "#f43f5e", "#f59e0b"];
+  const taskCols = ["#38bdf8", "#a855f7", "#22c55e", "#f97316"];
+
+  document.getElementById("softBucketsBody").innerHTML = info.buckets.map(b => {
+    const dp = [b.domain_probs.healthcare, b.domain_probs.python, b.domain_probs.sql];
+    const tp = [b.task_probs_decision.summarization, b.task_probs_decision.extraction, b.task_probs_decision.qa_inference, b.task_probs_decision.generation];
+    return `
+      <tr style="cursor:pointer;" onclick="selectBucketFilter(${b.bucket_id})">
+        <td><b>L${softCurrentLayer}-B${String(b.bucket_id).padStart(2, "0")}</b></td>
+        <td><b>${b.label}</b></td>
+        <td>${b.neuron_count.toLocaleString()}</td>
+        <td>${b.weight_count_millions.toFixed(2)}M</td>
+        <td>${dp[0]}% / ${dp[1]}% / ${dp[2]}%${miniBar(dp, domCols)}</td>
+        <td>${tp[0]}% / ${tp[1]}% / ${tp[2]}% / ${tp[3]}%${miniBar(tp, taskCols)}</td>
+        <td style="color:#34d399;font-weight:700;">${b.domain_purity}</td>
+        <td style="color:#c084fc;font-weight:700;">${b.task_purity_decision}</td>
+      </tr>
+    `;
+  }).join("");
+
+  renderSoftNeuronsTable();
+}
+
+function renderSoftNeuronsTable() {
+  const rows = [...DATA.soft_atlas.layer_top_neurons[softCurrentLayer]];
+  const sortBy = document.getElementById("softSortBy").value;
+  const searchVal = document.getElementById("softNeuronSearch").value.trim();
+
+  let filtered = rows;
+  if (softBucketFilter !== null) {
+    filtered = filtered.filter(r => r.b === softBucketFilter);
+  }
+  if (searchVal) {
+    filtered = filtered.filter(r => String(r.n).includes(searchVal));
+  }
+  document.getElementById("softFilterBadge").textContent =
+    (softBucketFilter !== null ? `Filtered to Bucket B${String(softBucketFilter).padStart(2, "0")} · ` : "") +
+    `Showing ${filtered.length} top selective neurons in Layer ${softCurrentLayer} (all 6,144 in Parquet)`;
+
+  const getKey = r => {
+    if (sortBy === "dp") return r.dp;
+    if (sortBy === "tp") return r.tp;
+    if (sortBy.startsWith("dom_")) return r.dom[+sortBy.split("_")[1]];
+    if (sortBy.startsWith("td_")) return r.td[+sortBy.split("_")[1]];
+    if (sortBy.startsWith("s6_")) return r.s6[+sortBy.split("_")[1]];
+    return r.dp;
+  };
+  filtered.sort((a, b) => getKey(b) - getKey(a));
+
+  const domCols = ["#10b981", "#f43f5e", "#f59e0b"];
+  const taskCols = ["#38bdf8", "#a855f7", "#22c55e", "#f97316"];
+  document.getElementById("softNeuronsBody").innerHTML = filtered.slice(0, 80).map(r => `
+    <tr>
+      <td><b>L${softCurrentLayer}:#${r.n}</b></td>
+      <td>B${String(r.b).padStart(2, "0")} <span style="color:var(--muted);">(${r.bp}%)</span></td>
+      <td>${r.dom[0]} / ${r.dom[1]} / ${r.dom[2]}%${miniBar(r.dom, domCols)}</td>
+      <td>${r.td[0]} / ${r.td[1]} / ${r.td[2]} / ${r.td[3]}%${miniBar(r.td, taskCols)}</td>
+      <td>${r.fr[0]} / ${r.fr[1]} / ${r.fr[2]}%</td>
+      <td style="font-size:11px;color:var(--muted);">${r.s6.join(" / ")}%</td>
+      <td style="color:#34d399;font-weight:700;">${r.dp}</td>
+      <td style="color:#c084fc;font-weight:700;">${r.tp}</td>
+    </tr>
+  `).join("");
 }
 
 // Boot

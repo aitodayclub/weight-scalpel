@@ -64,3 +64,14 @@
 | **SQL-Exclusive** | `23,092` | `13.42%` | Secondary target pool |
 | **Shared Task/Skill** | `26,692` | `15.52%` | Protected cross-domain skill circuit |
 | **General / Ubiquitous** | `63,773` | `37.07%` | Core language backbone (do not blindly ablate) |
+
+---
+
+## 4. Per-Neuron Soft Domain & Task Classification Atlas (`172,032` MLP Neurons + `448` Heads)
+
+- **High Domain Purity Neurons (`Purity ≥ 0.50`):** `51,543` (`29.96%`)
+- **High Task Purity Neurons (`Purity ≥ 0.35`, Decision Boundary):** `122,309` (`71.1%`)
+- **Within-Layer Soft Functional Buckets (`28 × 12 = 336` buckets) vs. Naive Adjacent-Index Slices:**
+  - Mean Domain Purity: **`0.2596`** (Functional) vs. **`0.0148`** (Adjacent Index) — **`17.5×` sharper**!
+  - Mean Task Purity: **`0.3472`** (Functional) vs. **`0.0097`** (Adjacent Index) — **`35.8×` sharper**!
+- **Lossless Queryable Tables:** `results/activations/neuron_soft_atlas.parquet` & `attention_soft_atlas.parquet` (queryable via `scripts/inspect_neuron.py`).

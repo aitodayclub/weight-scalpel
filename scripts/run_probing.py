@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run Stage 1 Mechanistic Activation Probing & generate the Interactive HTML Visual Guide."""
+"""Run Stage 1 Mechanistic Activation Probing, 172k Soft Neuron Atlas & Interactive HTML Guide."""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ from weight_scalpel.probing.analyzer import (
     compute_two_way_anova_and_masks,
 )
 from weight_scalpel.probing.capture import (
+    CapturedActivations,
     capture_activations,
     compute_down_proj_col_norms,
     trace_showcase_prompt,
@@ -30,6 +31,7 @@ from weight_scalpel.probing.capture import (
 from weight_scalpel.probing.contrast_sets import get_extra_summarization_contrast_probes
 from weight_scalpel.probing.dashboard import render_dashboard_html
 from weight_scalpel.probing.report import render_case_study_report
+from weight_scalpel.probing.soft_atlas import build_soft_neuron_atlas
 from weight_scalpel.utils.device import clear_device_cache
 from weight_scalpel.utils.logging import get_logger
 
@@ -50,16 +52,24 @@ def _load_factorial_probes(path: Path) -> list[ProbeExample]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run full mechanistic activation probing & render interactive HTML dashboard."
+        description="Run full mechanistic activation probing, 172k soft atlas & HTML dashboard."
     )
     parser.add_argument("--model-config", type=Path, default=None)
     parser.add_argument("--probes-config", type=Path, default=None)
     parser.add_argument("--probing-config", type=Path, default=None)
+    parser.add_argument(
+        "--from-cache",
+        action="store_true",
+        help="Reuse cached activation_cache.npz & showcase_traces.json to re-run fast",
+    )
+    parser.add_argument("--buckets-per-layer", type=int, default=12)
     args = parser.parse_args()
 
     model_cfg = load_model_config(args.model_config)
     probes_cfg = load_probes_config(args.probes_config)
     probing_cfg = load_probing_config(args.probing_config)
+    out_dir = probing_cfg.resolved_output_dir()
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     probes_path = probes_cfg.resolve_path(probes_cfg.paths.probes_dir) / "factorial_probes.jsonl"
     probes = _load_factorial_probes(probes_path)
@@ -70,42 +80,106 @@ def main() -> None:
         len(extra_probes),
     )
 
-    model, tokenizer, device, dtype = load_model_and_tokenizer(model_cfg, local_files_only=True)
-    down_proj_norms = compute_down_proj_col_norms(model)
+    cache_path = out_dir / "activation_cache.npz"
+    showcases_cache_path = out_dir / "showcase_traces.json"
 
-    # 1. Capture full-model activations on all 720 factorial probes
-    base_caps = capture_activations(
-        model=model,
-        tokenizer=tokenizer,
-        prompts=[p.prompt for p in probes],
-        device=device,
-        enable_thinking=model_cfg.enable_thinking,
-        desc="Probing 720 (3x4) Domain x Task",
-    )
+    model = None
+    tokenizer = None
+    device_str = "mps"
+    dtype_str = f"torch.{model_cfg.dtype}"
 
-    # 2. Capture full-model activations on 30 extra cross-domain Summarization probes
-    extra_caps = capture_activations(
-        model=model,
-        tokenizer=tokenizer,
-        prompts=[p.prompt for p in extra_probes],
-        device=device,
-        enable_thinking=model_cfg.enable_thinking,
-        desc="Probing 30 Finance/Retail/Shakespeare",
-    )
+    if args.from_cache and cache_path.exists():
+        logger.info("Loading cached activations from [bold]%s[/bold]...", cache_path)
+        c = np.load(cache_path)
+        base_caps = CapturedActivations(
+            mlp_content_mean=c["base_mlp_content"],
+            mlp_decision_last3=c["base_mlp_decision"],
+            attn_content_mean=c["base_attn_content"],
+            attn_decision_last3=c["base_attn_decision"],
+            resid_last=c["base_resid_last"],
+            prompt_token_lens=c["base_tok_lens"],
+        )
+        extra_caps = CapturedActivations(
+            mlp_content_mean=c["extra_mlp_content"],
+            mlp_decision_last3=c["extra_mlp_decision"],
+            attn_content_mean=c["extra_attn_content"],
+            attn_decision_last3=c["extra_attn_decision"],
+            resid_last=c["extra_resid_last"],
+            prompt_token_lens=c["extra_tok_lens"],
+        )
+        down_proj_norms = c["down_proj_norms"]
+    else:
+        model, tokenizer, device, dtype = load_model_and_tokenizer(model_cfg, local_files_only=True)
+        device_str = str(device)
+        dtype_str = str(dtype)
+        down_proj_norms = compute_down_proj_col_norms(model)
+
+        base_caps = capture_activations(
+            model=model,
+            tokenizer=tokenizer,
+            prompts=[p.prompt for p in probes],
+            device=device,
+            enable_thinking=model_cfg.enable_thinking,
+            desc="Probing 720 (3x4) Domain x Task",
+        )
+        extra_caps = capture_activations(
+            model=model,
+            tokenizer=tokenizer,
+            prompts=[p.prompt for p in extra_probes],
+            device=device,
+            enable_thinking=model_cfg.enable_thinking,
+            desc="Probing 30 Finance/Retail/Shakespeare",
+        )
+        logger.info("Caching raw activation tensors -> [bold]%s[/bold]...", cache_path)
+        np.savez(
+            cache_path,
+            down_proj_norms=down_proj_norms,
+            base_mlp_content=base_caps.mlp_content_mean,
+            base_mlp_decision=base_caps.mlp_decision_last3,
+            base_attn_content=base_caps.attn_content_mean,
+            base_attn_decision=base_caps.attn_decision_last3,
+            base_resid_last=base_caps.resid_last,
+            base_tok_lens=base_caps.prompt_token_lens,
+            extra_mlp_content=extra_caps.mlp_content_mean,
+            extra_mlp_decision=extra_caps.mlp_decision_last3,
+            extra_attn_content=extra_caps.attn_content_mean,
+            extra_attn_decision=extra_caps.attn_decision_last3,
+            extra_resid_last=extra_caps.resid_last,
+            extra_tok_lens=extra_caps.prompt_token_lens,
+        )
 
     domains = [p.domain for p in probes]
     tasks = [p.task for p in probes]
     cells = [p.cell for p in probes]
+    extra_domains = [p.domain for p in extra_probes]
     topk_fracs = probing_cfg.analysis.topk_fractions
 
-    # 3. Exact 2-Way ANOVA (Domain x Task) across all 172,032 MLP neurons + 448 Attention Heads
+    # 3. Exact 2-Way ANOVA across all 172,032 MLP neurons + 448 Attention Heads
     logger.info("Computing 2-Way ANOVA across all 172,032 MLP neurons and 448 attention heads...")
     anova_mlp_summary, anova_arrays = compute_two_way_anova_and_masks(
         base_caps.mlp_content_mean, domains, tasks
     )
     anova_attn = compute_attention_head_anova(base_caps.attn_content_mean, domains, tasks)
 
-    # 4. Pairwise 12x12 & 6-Domain Summarization overlap % suites (both token windows)
+    # 4. Exact Per-Neuron Soft Domain & Task Classification Atlas + Within-Layer Buckets
+    soft_atlas = build_soft_neuron_atlas(
+        mlp_content=base_caps.mlp_content_mean,
+        mlp_decision=base_caps.mlp_decision_last3,
+        extra_mlp_content=extra_caps.mlp_content_mean,
+        attn_content=base_caps.attn_content_mean,
+        attn_decision=base_caps.attn_decision_last3,
+        domains=domains,
+        tasks=tasks,
+        cells=cells,
+        extra_domains=extra_domains,
+        anova_arrays=anova_arrays,
+        down_proj_norms=down_proj_norms,
+        output_dir=out_dir,
+        num_buckets_per_layer=args.buckets_per_layer,
+        seed=probes_cfg.seed,
+    )
+
+    # 5. Pairwise 12x12 & 6-Domain Summarization overlap % suites
     logger.info("Computing Relative & Raw overlap % matrices (12x12 and 6-Domain Summarization)...")
     overlap_12x12 = {
         "content_mean": compute_overlap_suite(base_caps.mlp_content_mean, cells, topk_fracs),
@@ -120,7 +194,7 @@ def main() -> None:
             base_caps.mlp_content_mean,
             cells,
             extra_caps.mlp_content_mean,
-            [p.domain for p in extra_probes],
+            extra_domains,
             anova_arrays["global_mean"],
             anova_arrays["global_std"],
             topk_fracs,
@@ -129,96 +203,100 @@ def main() -> None:
             base_caps.mlp_decision_last3,
             cells,
             extra_caps.mlp_decision_last3,
-            [p.domain for p in extra_probes],
+            extra_domains,
             dec_mean,
             dec_std,
             topk_fracs,
         ),
     }
 
-    # 5. Layer-wise 5-fold CV linear probing on residual stream
+    # 6. Layer-wise 5-fold CV linear probing on residual stream
     logger.info("Training layer-wise residual linear probes (Domain 3-way vs. Task 4-way)...")
     linear_probes = compute_residual_linear_probes(
         base_caps.resid_last, domains, tasks, seed=probes_cfg.seed
     )
 
-    # 6. Capture 15 live showcase Q->A SwiGLU matrix traces (12 cells + Finance/Retail/Shakespeare)
-    logger.info("Tracing 15 live Question -> Answer -> SwiGLU Matrix Calculations...")
-    showcase_specs: list[dict[str, str]] = []
-    seen_cells: set[str] = set()
-    for target_cell in CELLS:
-        for p in probes:
-            if p.cell == target_cell and target_cell not in seen_cells:
-                seen_cells.add(target_cell)
-                snippet = p.input_text[:54].replace("\n", " ").strip() + "..."
-                showcase_specs.append(
-                    {
-                        "id": p.id,
-                        "domain": p.domain,
-                        "task": p.task,
-                        "title": snippet,
-                        "prompt": p.prompt,
-                    }
-                )
-                break
-    # Add 1 Finance, 1 Retail Ops, and 1 Shakespeare (Sonnet 18) summarization showcase
-    for dom_pick in ("finance", "retail_ops", "shakespeare"):
-        ep = next(x for x in extra_probes if x.domain == dom_pick)
-        showcase_specs.append(
-            {
-                "id": ep.id,
-                "domain": ep.domain,
-                "task": ep.task,
-                "title": ep.title,
-                "prompt": ep.prompt,
-            }
-        )
+    # 7. Capture or reload 15 live showcase Q->A SwiGLU matrix traces
+    if args.from_cache and showcases_cache_path.exists():
+        logger.info("Reusing cached showcase traces from %s", showcases_cache_path)
+        showcases = json.loads(showcases_cache_path.read_text(encoding="utf-8"))
+    else:
+        if model is None or tokenizer is None:
+            model, tokenizer, device, dtype = load_model_and_tokenizer(
+                model_cfg, local_files_only=True
+            )
+            device_str = str(device)
+            dtype_str = str(dtype)
+        logger.info("Tracing 15 live Question -> Answer -> SwiGLU Matrix Calculations...")
+        showcase_specs: list[dict[str, str]] = []
+        seen_cells: set[str] = set()
+        for target_cell in CELLS:
+            for p in probes:
+                if p.cell == target_cell and target_cell not in seen_cells:
+                    seen_cells.add(target_cell)
+                    snippet = p.input_text[:54].replace("\n", " ").strip() + "..."
+                    showcase_specs.append(
+                        {
+                            "id": p.id,
+                            "domain": p.domain,
+                            "task": p.task,
+                            "title": snippet,
+                            "prompt": p.prompt,
+                        }
+                    )
+                    break
+        for dom_pick in ("finance", "retail_ops", "shakespeare"):
+            ep = next(x for x in extra_probes if x.domain == dom_pick)
+            showcase_specs.append(
+                {
+                    "id": ep.id,
+                    "domain": ep.domain,
+                    "task": ep.task,
+                    "title": ep.title,
+                    "prompt": ep.prompt,
+                }
+            )
 
-    showcases: list[dict[str, Any]] = []
-    for spec in showcase_specs:
-        trace = trace_showcase_prompt(
-            model=model,
-            tokenizer=tokenizer,
-            prompt_text=spec["prompt"],
-            device=device,
-            down_proj_norms=down_proj_norms,
-            global_mean=anova_arrays["global_mean"],
-            global_std=anova_arrays["global_std"],
-            neuron_classes=anova_arrays["neuron_classes"],
-            enable_thinking=model_cfg.enable_thinking,
-            max_new_tokens=probing_cfg.analysis.showcase_max_new_tokens,
-        )
-        showcases.append(
-            {
-                "id": spec["id"],
-                "domain": spec["domain"],
-                "task": spec["task"],
-                "title": spec["title"],
-                **trace,
-            }
-        )
+        showcases = []
+        for spec in showcase_specs:
+            trace = trace_showcase_prompt(
+                model=model,
+                tokenizer=tokenizer,
+                prompt_text=spec["prompt"],
+                device=model.device,
+                down_proj_norms=down_proj_norms,
+                global_mean=anova_arrays["global_mean"],
+                global_std=anova_arrays["global_std"],
+                neuron_classes=anova_arrays["neuron_classes"],
+                enable_thinking=model_cfg.enable_thinking,
+                max_new_tokens=probing_cfg.analysis.showcase_max_new_tokens,
+            )
+            showcases.append(
+                {
+                    "id": spec["id"],
+                    "domain": spec["domain"],
+                    "task": spec["task"],
+                    "title": spec["title"],
+                    **trace,
+                }
+            )
+        showcases_cache_path.write_text(json.dumps(showcases), encoding="utf-8")
 
-    del model
-    clear_device_cache(device)
+    if model is not None:
+        dev = model.device
+        del model
+        clear_device_cache(dev)
 
-    # 7. Persist artifacts (neuron_masks.npz, probing_report.json, HTML dashboard, Markdown report)
-    out_dir = probing_cfg.resolved_output_dir()
-    out_dir.mkdir(parents=True, exist_ok=True)
-
+    # 8. Persist masks, JSON report, interactive HTML dashboard, and Markdown Case Study
     masks_path = out_dir / "neuron_masks.npz"
-    np.savez_compressed(
-        masks_path,
-        down_proj_norms=down_proj_norms,
-        **anova_arrays,
-    )
-    logger.info("Saved full-model 172,032-neuron masks -> %s", masks_path)
+    np.savez_compressed(masks_path, down_proj_norms=down_proj_norms, **anova_arrays)
 
     payload: dict[str, Any] = {
         "meta": {
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "model_id": model_cfg.model_id,
-            "device": str(device),
-            "dtype": str(dtype),
+            "device": device_str,
+            "dtype": dtype_str,
             "enable_thinking": model_cfg.enable_thinking,
             "num_factorial_probes": len(probes),
             "num_contrast_probes": len(extra_probes),
@@ -230,11 +308,12 @@ def main() -> None:
         "anova_mlp": anova_mlp_summary,
         "anova_attn": anova_attn,
         "linear_probes": linear_probes,
+        "soft_atlas": soft_atlas,
         "showcases": showcases,
     }
 
-    # Save compact quantitative JSON report (without heavy raster bins)
     report_json = {k: v for k, v in payload.items() if k != "showcases"}
+    report_json["soft_atlas"] = {k: v for k, v in soft_atlas.items() if k != "layer_top_neurons"}
     report_json["showcase_summary"] = [
         {
             "id": s["id"],
