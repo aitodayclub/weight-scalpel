@@ -823,13 +823,55 @@ function renderOverlapTab() {
   const short12 = ov12.cells.map(c => c.replace("healthcare__", "HC·").replace("python__", "PY·").replace("sql__", "SQL·")
     .replace("T1_summarization", "Sum").replace("T2_extraction", "Ext").replace("T3_qa_inference", "QA").replace("T4_generation", "Gen"));
 
+  // Mask trivial 100% diagonal and auto-scale strictly to off-diagonal range for maximum contrast
+  function maskDiagAndScale(mat) {
+    const offVals = [];
+    const n = mat.length;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (i !== j) offVals.push(mat[i][j]);
+      }
+    }
+    offVals.sort((a, b) => a - b);
+    const zmin = offVals.length ? offVals[0] : 0;
+    // Use 96th percentile (or max if tiny matrix) so one outlier doesn't crush mid-range differences
+    const p96 = offVals.length ? offVals[Math.min(offVals.length - 1, Math.floor(offVals.length * 0.96))] : 100;
+    const zmax = Math.max(zmin + 1.0, p96);
+    const z = mat.map((row, i) => row.map((v, j) => (i === j ? null : v)));
+    const text = mat.map((row, i) => row.map((v, j) => (i === j ? "—" : v.toFixed(1) + "%")));
+    return { z, text, zmin, zmax };
+  }
+
+  // High-contrast perceptual dark-mode colorscale with boosted low/mid-range resolution
+  const OFF_DIAG_SCALE_12 = [
+    [0.00, "#0b1220"],
+    [0.08, "#162a4a"],
+    [0.20, "#0e5a7a"],
+    [0.38, "#109890"],
+    [0.60, "#84cc16"],
+    [0.82, "#f59e0b"],
+    [1.00, "#f43f5e"],
+  ];
+  const OFF_DIAG_SCALE_6 = [
+    [0.00, "#0b1220"],
+    [0.12, "#1e2952"],
+    [0.28, "#4c1d95"],
+    [0.48, "#a21caf"],
+    [0.68, "#e11d48"],
+    [0.85, "#f97316"],
+    [1.00, "#fde047"],
+  ];
+
+  const m12 = maskDiagAndScale(block12.overlap_pct);
   Plotly.newPlot("heatmap12", [{
-    z: block12.overlap_pct, x: short12, y: short12, type: "heatmap",
-    colorscale: "Viridis", zmin: 0, zmax: 100,
-    text: block12.overlap_pct.map(r => r.map(v => v.toFixed(1) + "%")),
-    texttemplate: "%{text}", textfont: { size: 9.5 }
+    z: m12.z, x: short12, y: short12, type: "heatmap",
+    colorscale: OFF_DIAG_SCALE_12, zmin: m12.zmin, zmax: m12.zmax,
+    xgap: 1.5, ygap: 1.5,
+    text: m12.text, texttemplate: "%{text}", textfont: { size: 9.5, color: "#f8fafc" },
+    colorbar: { title: "Off-Diag %", ticksuffix: "%" },
+    hovertemplate: "%{y} ↔ %{x}<br>Overlap: <b>%{text}</b><extra></extra>"
   }], {
-    ...PLOT_LAYOUT_BASE, margin: { l: 80, r: 20, t: 20, b: 85 },
+    ...PLOT_LAYOUT_BASE, plot_bgcolor: "#1e293b", margin: { l: 80, r: 20, t: 20, b: 85 },
     yaxis: { autorange: "reversed" }, xaxis: { tickangle: -35 }
   }, { responsive: true });
 
@@ -838,13 +880,16 @@ function renderOverlapTab() {
     finance: "Finance", retail_ops: "Retail Ops", shakespeare: "Shakespeare"
   }[d] || d));
 
+  const m6 = maskDiagAndScale(block6.overlap_pct);
   Plotly.newPlot("heatmap6", [{
-    z: block6.overlap_pct, x: dom6Labels, y: dom6Labels, type: "heatmap",
-    colorscale: "Plasma", zmin: 0, zmax: 100,
-    text: block6.overlap_pct.map(r => r.map(v => v.toFixed(1) + "%")),
-    texttemplate: "%{text}", textfont: { size: 11 }
+    z: m6.z, x: dom6Labels, y: dom6Labels, type: "heatmap",
+    colorscale: OFF_DIAG_SCALE_6, zmin: m6.zmin, zmax: m6.zmax,
+    xgap: 2, ygap: 2,
+    text: m6.text, texttemplate: "%{text}", textfont: { size: 11, color: "#f8fafc" },
+    colorbar: { title: "Off-Diag %", ticksuffix: "%" },
+    hovertemplate: "%{y} ↔ %{x}<br>Overlap: <b>%{text}</b><extra></extra>"
   }], {
-    ...PLOT_LAYOUT_BASE, margin: { l: 95, r: 20, t: 20, b: 85 },
+    ...PLOT_LAYOUT_BASE, plot_bgcolor: "#1e293b", margin: { l: 95, r: 20, t: 20, b: 85 },
     yaxis: { autorange: "reversed" }, xaxis: { tickangle: -25 }
   }, { responsive: true });
 

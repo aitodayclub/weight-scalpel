@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib
+import matplotlib.colors as mcolors
 import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
@@ -462,57 +463,96 @@ def generate_fig3_heatmaps(report: dict[str, Any], out_path: Path) -> Path:
     labels6 = [dom6_map.get(d, d) for d in ov6["domains"]]
 
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(11.2, 4.8), gridspec_kw={"width_ratios": [1.22, 1.0]}
+        1, 2, figsize=(11.4, 4.9), gridspec_kw={"width_ratios": [1.22, 1.0]}
     )
 
-    # Left: 12x12 Heatmap (cap vmax at 35% for crisp off-diagonal readability; diagonal=100%)
-    im1 = ax1.imshow(mat12, cmap="YlGnBu", vmin=0, vmax=35)
+    # Mask trivial 100% diagonals (rendered in neutral slate) and apply PowerNorm(gamma=0.55)
+    # strictly over off-diagonal values so low/mid-range overlaps (3%–25%) stand out crisply!
+    mat12_masked = mat12.astype(float).copy()
+    np.fill_diagonal(mat12_masked, np.nan)
+    off12_max = float(np.nanmax(mat12_masked))
+    cmap1 = plt.get_cmap("YlOrRd").copy()
+    cmap1.set_bad(color="#E2E8F0")
+    norm1 = mcolors.PowerNorm(gamma=0.55, vmin=0.0, vmax=max(off12_max, 1.0))
+
+    im1 = ax1.imshow(mat12_masked, cmap=cmap1, norm=norm1)
     ax1.set_xticks(range(len(labels12)))
     ax1.set_yticks(range(len(labels12)))
     ax1.set_xticklabels(labels12, rotation=42, ha="right", fontsize=7.6)
     ax1.set_yticklabels(labels12, fontsize=7.6)
     for i in range(len(labels12)):
         for j in range(len(labels12)):
-            val = mat12[i, j]
-            txt = "100" if i == j else f"{val:.1f}"
-            ax1.text(
-                j,
-                i,
-                txt,
-                ha="center",
-                va="center",
-                fontsize=6.4,
-                color="#FFFFFF" if val >= 18 else "#0F172A",
-                fontweight="bold" if (i == j or val >= 10) else "normal",
-            )
-    # Draw domain block dividers
+            if i == j:
+                ax1.text(
+                    j,
+                    i,
+                    "—",
+                    ha="center",
+                    va="center",
+                    fontsize=8.0,
+                    color="#64748B",
+                    fontweight="bold",
+                )
+            else:
+                val = mat12[i, j]
+                ax1.text(
+                    j,
+                    i,
+                    f"{val:.1f}",
+                    ha="center",
+                    va="center",
+                    fontsize=6.5,
+                    color="#FFFFFF" if val >= off12_max * 0.42 else "#0F172A",
+                    fontweight="bold" if val >= 8.0 else "normal",
+                )
     for pos in (3.5, 7.5):
         ax1.axhline(pos, color=NAVY, lw=1.4)
         ax1.axvline(pos, color=NAVY, lw=1.4)
-    ax1.set_title("A. 12x12 Domain x Task Overlap % (Content, Top 5%)", color=NAVY, fontsize=10)
-    plt.colorbar(im1, ax=ax1, fraction=0.042, pad=0.03, label="Overlap % (capped at 35%)")
+    ax1.set_title("A. 12x12 Domain x Task Overlap % (Diagonal Masked)", color=NAVY, fontsize=10)
+    cbar1 = plt.colorbar(im1, ax=ax1, fraction=0.042, pad=0.03)
+    cbar1.set_label("Off-Diagonal Overlap % (Power-Scaled)", fontsize=8.2)
 
-    # Right: 6x6 Summarization Heatmap (Decision Boundary)
-    im2 = ax2.imshow(mat6, cmap="PuBuGn", vmin=0, vmax=75)
+    # Right: 6x6 Summarization Heatmap (Decision Boundary, Diagonal Masked + PowerNorm)
+    mat6_masked = mat6.astype(float).copy()
+    np.fill_diagonal(mat6_masked, np.nan)
+    off6_max = float(np.nanmax(mat6_masked))
+    cmap2 = plt.get_cmap("YlGnBu").copy()
+    cmap2.set_bad(color="#E2E8F0")
+    norm2 = mcolors.PowerNorm(gamma=0.60, vmin=0.0, vmax=max(off6_max, 1.0))
+
+    im2 = ax2.imshow(mat6_masked, cmap=cmap2, norm=norm2)
     ax2.set_xticks(range(len(labels6)))
     ax2.set_yticks(range(len(labels6)))
     ax2.set_xticklabels(labels6, rotation=32, ha="right", fontsize=8.5)
     ax2.set_yticklabels(labels6, fontsize=8.5)
     for i in range(len(labels6)):
         for j in range(len(labels6)):
-            val = mat6[i, j]
-            ax2.text(
-                j,
-                i,
-                f"{val:.1f}%",
-                ha="center",
-                va="center",
-                fontsize=7.8,
-                color="#FFFFFF" if val >= 38 else "#0F172A",
-                fontweight="bold" if (i != j and val >= 15) else "normal",
-            )
-    ax2.set_title("B. 6-Domain Summarization Overlap % (Decision Last-3)", color=NAVY, fontsize=10)
-    plt.colorbar(im2, ax=ax2, fraction=0.042, pad=0.03, label="Overlap %")
+            if i == j:
+                ax2.text(
+                    j,
+                    i,
+                    "—",
+                    ha="center",
+                    va="center",
+                    fontsize=9.0,
+                    color="#64748B",
+                    fontweight="bold",
+                )
+            else:
+                val = mat6[i, j]
+                ax2.text(
+                    j,
+                    i,
+                    f"{val:.1f}%",
+                    ha="center",
+                    va="center",
+                    fontsize=7.9,
+                    color="#FFFFFF" if val >= off6_max * 0.35 else "#0F172A",
+                    fontweight="bold" if val >= 15.0 else "normal",
+                )
+    ax2.set_title("B. 6-Domain Summarization % (Decision, Diag. Masked)", color=NAVY, fontsize=10)
+    cbar2 = plt.colorbar(im2, ax=ax2, fraction=0.042, pad=0.03)
+    cbar2.set_label("Off-Diagonal Overlap % (Power-Scaled)", fontsize=8.2)
 
     plt.tight_layout(w_pad=1.6)
     fig.savefig(out_path, dpi=300, bbox_inches="tight")

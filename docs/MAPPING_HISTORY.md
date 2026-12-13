@@ -31,6 +31,7 @@ This file tracks **every initial requirement, new feature, scope modification, a
 | **MH-007** | `2026-12-13 16:13 IST` | Feature Build: 172k Per-Neuron Soft Classification Atlas | Approved & built full layer-by-layer, neuron-by-neuron soft Domain & soft Task classification for all `172,032` MLP neurons + `448` attention heads (`neuron_soft_atlas.parquet`), within-layer soft functional buckets (`28×12=336` buckets — **17.5× sharper Domain purity & 35.8× sharper Task purity** than naive adjacent-index slicing), reusable `activation_cache.npz` (`--from-cache` support), Tab 5 interactive Soft Neuron & Bucket Explorer in HTML dashboard, and `scripts/inspect_neuron.py` CLI. | `src/weight_scalpel/probing/soft_atlas.py`, `src/weight_scalpel/probing/dashboard.py`, `scripts/run_probing.py`, `scripts/inspect_neuron.py`, `tests/test_investigation.py`, `results/activations/*`, `docs/*` | Completed |
 | **MH-008** | `2026-12-13 16:44 IST` | Visual Upgrade: Full 172k Color-Coded Per-Neuron Canvas | Upgraded Tab 5 of `weight_scalpel_dashboard.html` with a packed uint8 binary atlas of ALL `172,032` individual neurons (`28 × 6,144`) rendered as an interactive color-coded `96 × 64` per-neuron visual grid per layer, with Color-By toggles (Domain Soft RGB, Task Soft Color, 12 Functional Buckets, Domain-vs-Task Dominance), Raw-Index vs. Bucket-Sorted layout toggle, live hover/click inspector, and neuron-ID crosshair finder. | `src/weight_scalpel/probing/soft_atlas.py`, `src/weight_scalpel/probing/dashboard.py`, `scripts/run_probing.py`, `results/activations/weight_scalpel_dashboard.html`, `docs/MAPPING_HISTORY.md` | Completed |
 | **MH-009** | `2026-12-13 16:52 IST` | Deliverable: IEEE-Grade White Paper (`.docx`) | Added reproducible white paper generator (`scripts/build_whitepaper.py` + `src/weight_scalpel/probing/whitepaper.py`) producing 6 publication-grade 300-DPI figures (architecture/SwiGLU diagram, double dissociation & 28-layer curves, 12×12 & 6×6 heatmaps, ANOVA atlas, Layer 17 raw-vs-bucket visual proof, live Input→Firing→Output walkthroughs) embedded into a human-friendly, IEEE-grade Word white paper (`docs/weight_scalpel_whitepaper.docx`). | `pyproject.toml`, `scripts/build_whitepaper.py`, `src/weight_scalpel/probing/whitepaper.py`, `docs/whitepaper_figures/*`, `docs/weight_scalpel_whitepaper.docx`, `docs/MAPPING_HISTORY.md` | Completed |
+| **MH-010** | `2026-12-13 17:27 IST` | Visual Polish: Masked-Diagonal Heatmaps | Masked trivial `100%` self-overlap diagonals (neutral slate `—`) and switched all `12×12` and `6×6` overlap heatmaps in both `weight_scalpel_dashboard.html` and `docs/weight_scalpel_whitepaper.docx` (`fig3_overlap_heatmaps.png`) to off-diagonal auto-scaled high-contrast palettes (`PowerNorm` / off-diagonal quantile scaling) so off-diagonal domain & task structure pops clearly. | `src/weight_scalpel/probing/dashboard.py`, `src/weight_scalpel/probing/whitepaper.py`, `results/activations/weight_scalpel_dashboard.html`, `docs/whitepaper_figures/fig3_overlap_heatmaps.png`, `docs/weight_scalpel_whitepaper.docx`, `docs/MAPPING_HISTORY.md` | Completed |
 
 ---
 
@@ -239,5 +240,21 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Adding `python-docx` via `uv`.
 - Creating reproducible white paper & 300-DPI figure builder (`scripts/build_whitepaper.py`).
 - Generating 6 publication figures under `docs/whitepaper_figures/` and compiling `docs/weight_scalpel_whitepaper.docx`.
+
+---
+
+### [MH-010] Masked-Diagonal, Off-Diagonal Scaled Heatmap Color Scheme (HTML + DOCX)
+
+- **Timestamp:** `2026-12-13 17:27 IST (+05:30)`
+- **Change Type:** `Visualization Polish / Color Scale Upgrade`
+- **Status:** `Completed (Visually inspected, pytest 5/5 passed)`
+
+#### User Request Captured
+- Remove the visual domination of the trivial `100%` self-overlap diagonal in all correlation/overlap heatmaps (both interactive HTML dashboard and Word white paper) by using a high-contrast color scheme focused strictly on off-diagonal variation.
+
+#### Mapping to Project Artifacts
+- Updated `renderOverlapTab()` in `src/weight_scalpel/probing/dashboard.py` to mask diagonal entries (`null` / neutral slate `"—"`) and auto-scale color bounds strictly from off-diagonal min/max (with crisp non-linear high-contrast stops).
+- Updated `generate_fig3_heatmaps()` in `src/weight_scalpel/probing/whitepaper.py` to mask `i == j` (`np.nan` rendered in neutral slate `"—"`) and apply `matplotlib.colors.PowerNorm(gamma=0.55)` over off-diagonal bounds (`YlOrRd` / `PuBuGn` / `magma_r`-style crisp sequential palette).
+- Rebuilt `results/activations/weight_scalpel_dashboard.html`, `docs/whitepaper_figures/fig3_overlap_heatmaps.png`, and `docs/weight_scalpel_whitepaper.docx`.
 
 ---
