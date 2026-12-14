@@ -1,0 +1,37 @@
+# Experiment 03: Weight-Space Programming (WSP) Configuration
+# Base Checkpoint: Experiment 02 Winner — S4 Differential Wanda (15% coding synapses zeroed)
+seed: 103
+
+paths:
+  exp01_results_dir: "results/exp01_activation_probing"
+  exp01_probes_path: "data/exp01_activation_probing/factorial_probes.jsonl"
+  exp02_results_dir: "results/exp02_domain_pruning"
+  output_dir: "results/exp03_weight_space_programming"
+
+base_checkpoint:
+  strategy: "S4_differential_wanda"
+  sparsity: 0.15
+
+# Layer window for closed-form subspace surgery (protects early L0-L3 & final L26-L27 norm anchors)
+subspace_surgery:
+  target_layers: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+  hc_basis_rank: 64           # Top-64 Healthcare output subspace protected via Gram-Schmidt orthogonality
+  code_basis_rank: 32         # Top-32 Coding subspace strictly orthogonal to Healthcare
+  hc_boost_rank: 24           # Top-24 Healthcare-only subspace strictly orthogonal to Coding
+
+# Tier 1 fast sweep grid (closed-form matrix edits take < 1s each!)
+tier1_sweep:
+  wsp1a_coding_projection:
+    gamma_code_grid: [0.35, 0.65, 0.90]
+  wsp1b_dual_subspace:
+    pairs:
+      - {gamma_code: 0.65, gamma_hc: 0.08}
+      - {gamma_code: 0.65, gamma_hc: 0.15}
+      - {gamma_code: 0.90, gamma_hc: 0.12}
+  wsp1c_refusal_baking:
+    refusal_layers: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+    coding_neuron_fraction: 0.015  # Top 1.5% strict 0%-HC coding-exclusive neurons per target layer
+    gamma_code: 0.65
+    gamma_hc: 0.08
+    lambda_refusal_grid: [0.35, 0.70, 1.10]
+    blend_alpha: 0.35              # Retain (1 - blend_alpha) of pruned column + inject refusal direction

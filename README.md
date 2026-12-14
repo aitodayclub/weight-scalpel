@@ -11,9 +11,10 @@
 | Experiment | Focus | Key Deliverables & Reports | Status |
 | :--- | :--- | :--- | :---: |
 | **[Experiment 01 — Mechanistic Activation Probing](./docs/experiments/exp01_activation_probing/CASE_STUDY_DESIGN.md)** | Full-model SwiGLU neuron (`172,032`) & attention-head (`448`) probing across `720` controlled `3×4` Domain×Task probes + `6`-domain Summarization contrast set; Soft Bayesian Neuron Atlas & Within-Layer Functional Buckets. | • [Interactive 5-Tab HTML Dashboard (incl. all 172,032 neurons)](./results/exp01_activation_probing/weight_scalpel_dashboard.html)<br>• [Case Study Report (MD)](./results/exp01_activation_probing/CASE_STUDY_REPORT.md)<br>• [IEEE-Grade White Paper (DOCX)](./docs/experiments/exp01_activation_probing/weight_scalpel_whitepaper.docx)<br>• [12-Slide 16:9 Presentation Deck (PDF)](./docs/experiments/exp01_activation_probing/weight_scalpel_presentation.pdf) | **Completed** |
-| **[Experiment 02 — Selective Coding Pruning & Weight Surgery](./docs/experiments/exp02_domain_pruning/EXP02_PRUNING_DESIGN.md)** | Zero-retraining causal pruning of **Python + SQL** circuits across **6 pruning & weight-surgery strategies (`S1–S6`) + 2 controls (`C1–C2`)**, evaluated before vs. after on strictly disjoint Healthcare, Python (`HumanEval`/`MBPP pass@1`), SQL (`SQLite Exec`), and Finance benchmarks. | • [Interactive Pareto & Before/After Output Diff HTML](./results/exp02_domain_pruning/pruning_dashboard.html)<br>• [Pruning Analysis Report (MD)](./results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md)<br>• [Tier 1 Dose-Response Sweep CSV](./results/exp02_domain_pruning/tier1_sweep.csv)<br>• [Tier 2 Full Generative Finalists JSON](./results/exp02_domain_pruning/tier2_finalists.json) | **Completed** |
+| **[Experiment 02 — Selective Coding Pruning & Weight Surgery](./docs/experiments/exp02_domain_pruning/EXP02_PRUNING_DESIGN.md)** | Zero-retraining causal pruning of **Python + SQL** circuits across **7 pruning & weight-surgery strategies (`S1–S7`) + 2 controls (`C1–C2`)**, evaluated before vs. after on strictly disjoint Healthcare, Python (`HumanEval`/`MBPP pass@1`), SQL (`SQLite Exec`), and Finance benchmarks. | • [Interactive 5-Tab Pareto, Persona & Diff HTML](./results/exp02_domain_pruning/pruning_dashboard.html)<br>• [Pruning Analysis Report (MD)](./results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md)<br>• [Tier 1 Dose-Response Sweep CSV](./results/exp02_domain_pruning/tier1_sweep.csv)<br>• [Tier 2 Full Generative Finalists JSON](./results/exp02_domain_pruning/tier2_finalists.json) | **Completed** |
+| **[Experiment 03 — Antigravity Weight-Space Programming (WSP)](./docs/experiments/exp03_weight_space_programming/EXP03_WSP_DESIGN.md)** | Live **LLM-as-Weight-Surgeon** loop on top of `S4 Differential Wanda (15%)`: closed-form Healthcare-orthogonal SVD subspace surgery (`max error 1e-7`), pure-HC neuron boosting, and onset-calibrated **weight-baked coding refusal** (zero retraining, zero system prompt). | • [Interactive 4-Tab 3-Stage Progression & Surgeon Log HTML](./results/exp03_weight_space_programming/wsp_dashboard.html)<br>• [WSP Analysis Report (MD)](./results/exp03_weight_space_programming/WSP_ANALYSIS_REPORT.md)<br>• [Antigravity Live Surgeon Audit Log (JSONL)](./results/exp03_weight_space_programming/surgeon_log.jsonl)<br>• [Tier 2 3-Stage Results JSON](./results/exp03_weight_space_programming/wsp_tier2_results.json) | **Completed** |
 
-> **Audit Trail:** Every hypothesis, pivot, discovery, and feature change is logged chronologically with IST timestamps in [`docs/MAPPING_HISTORY.md`](./docs/MAPPING_HISTORY.md) (`MH-001` → `MH-020`).
+> **Audit Trail:** Every hypothesis, pivot, discovery, and feature change is logged chronologically with IST timestamps in [`docs/MAPPING_HISTORY.md`](./docs/MAPPING_HISTORY.md) (`MH-001` → `MH-024`).
 
 ---
 
@@ -58,6 +59,21 @@
 - **Minimal-Touch Surgery (`S5` `1%` Sign-Flip):** Inverting just **`1,720` (`1.0%`)** zero-Healthcare coding neurons wiped out Python (`0.0%`) and SQL (`0.0%` Exec, `24.2%` F1) while `96.3%` of its Healthcare composite delta (`-12.03` of `-12.48 pp`) came strictly from `HC JSON`—non-JSON clinical tasks changed by only **`-0.45 pp`** net (note `HC PPL` rises to `45.92`, so prefer `S4` [`10.42`] for maximum fluency).
 - **Python-Only Separability (`S7a/b/c`) & Attention Warning (`S6`):** Guarding `healthcare__T2_extraction` neurons spared SQL (`75%–94%` Exec) while still crushing Python (`0%–12.5%`), proving Python algorithms separate from both Healthcare and SQL, whereas SQL shares formal-schema circuits with JSON. Conversely, zeroing 32 attention heads (`S6`) collapsed all prose (`SOAP 0%`, `Finance 0%`), proving domain surgery belongs strictly in MLP SwiGLU layers.
 
+### Experiment 03 — Antigravity Live Weight-Space Programming (`Base` → `Exp 02 S4` → `Exp 03 WSP`)
+- **Zero-Retraining Healthcare Boost + Weight-Baked Refusal:** Acting directly as the live Weight-Space Programmer across `8` iterative probe programs (`prog_v01` → `prog_v08`, logged in [`surgeon_log.jsonl`](./results/exp03_weight_space_programming/surgeon_log.jsonl)), Antigravity combined exact Healthcare-orthogonal SVD projection (`max |U_hc^T U_code_perp| = 1e-7`), orthogonal Healthcare subspace amplification, and onset-calibrated weight-baked refusal steering on `0%`-Healthcare coding neurons:
+
+| Stage / Model | Clinician HC (Non-JSON) | PubMedQA | SOAP ROUGE-L (Struct) | Med Facts F1 | Python `pass@1` | SQLite Exec (`F1`) | Coding Refusal (HC False) | Finance | HC / Py / SQL PPL |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Stage 0: Untouched Base (`Qwen3-1.7B`)** | `46.85%` | `57.5%` | `25.8%` (`66%`) | `27.5%` | `62.5%` | `100.0%` (`94.2%`) | `0.0%` (`0%`) | `73.2%` | `9.97 / 10.8 / 15.4` |
+| **Stage 1: Exp 02 `S4` Wanda (`15%`)** | `49.31%` (`+2.46pp`) | `60.0%` | `26.4%` (`67%`) | `32.3%` | **`0.0%`** | `6.2%` (`52.5%`) | `0.0%` (`0%`) | `74.3%` | `10.42 / 33.0 / 32.2` |
+| **Stage 2: `prog_v02_dual_hc_boost`** *(Clinical Champion)* | **`52.51%` (`+5.66pp`!)** | **`65.0%` (`+7.5pp`)** | `25.0%` (**`75%`**) | **`31.8%`** | **`0.0%`** | `12.5%` (`49.3%`) | `0.0%` (`0%`) | **`77.2%` (`+4.0pp`)** | `10.80 / 35.1 / 35.5` |
+| **Stage 2: `prog_v04_refusal_strong`** *(Balanced Bridge)* | `49.11%` (`+2.26pp`) | `60.0%` | `25.3%` (`69%`) | `30.9%` | **`0.0%`** | `12.5%` (`50.9%`) | `5.6%` (`0%`) | **`77.2%`** | `10.82 / 39.6 / 36.9` |
+| **Stage 2: `prog_v06_refusal_onset_med`** *(Refusal + 0% Lock)* | `46.41%` (`-0.44pp`) | `55.0%` | `24.9%` (**`72%`**) | `25.8%` | **`0.0%`** | **`0.0%` (`36.4%`)** | **`11.1%` (`0%`)** | `72.8%` | `11.20 / 52.6 / 45.6` |
+
+- **Two Complementary Champions Emerged:**
+  - **`prog_v02_dual_hc_boost`:** Lifted Overall Clinician Healthcare **`+5.66 pp` (`+12.1%` relative)** over the untouched model (`PubMedQA 57.5% → 65.0%`, `SOAP Structure 66% → 75%`, `Finance 73.2% → 77.2%`) while locking Python at **`0.0%`**.
+  - **`prog_v06_refusal_onset_med`:** Drove **BOTH Python (`0.0%`) AND executable SQL (`0.0%`, `SQL F1 36.4%`)** to zero and elicited **`11.1%` zero-system-prompt coding refusal** directly from weights with **`0.0%` Healthcare false refusal**, keeping Clinician Healthcare within `-0.44 pp` of baseline.
+
 ---
 
 ## Multi-Experiment Repository Structure
@@ -71,7 +87,8 @@ weight-scalpel/
 ├── configs/
 │   ├── common/                            # model.yaml (shared Qwen/Qwen3-1.7B MPS float16)
 │   ├── exp01_activation_probing/          # probes.yaml, probing.yaml
-│   └── exp02_domain_pruning/              # benchmarks.yaml, pruning_sweep.yaml
+│   ├── exp02_domain_pruning/              # benchmarks.yaml, pruning_sweep.yaml
+│   └── exp03_weight_space_programming/    # wsp.yaml (S4 base + orthogonal SVD + refusal config)
 ├── data/
 │   ├── raw/                               # Cached ungated HF datasets (gitignored)
 │   ├── exp01_activation_probing/          # 720 controlled 3x4 probes (gitignored)
@@ -79,10 +96,11 @@ weight-scalpel/
 │   └── manifests/                         # Zero-leakage manifests (tracked)
 ├── docs/
 │   ├── PROJECT_SPEC.md                    # Master research vision across experiments
-│   ├── MAPPING_HISTORY.md                 # Append-only timestamped audit log (MH-001 -> MH-020)
+│   ├── MAPPING_HISTORY.md                 # Append-only timestamped audit log (MH-001 -> MH-024)
 │   └── experiments/
 │       ├── exp01_activation_probing/      # Case study design, DOCX white paper, 16:9 PDF, 300-DPI figures
-│       └── exp02_domain_pruning/          # Experiment 02 pruning design & taxonomy
+│       ├── exp02_domain_pruning/          # Experiment 02 pruning design & taxonomy
+│       └── exp03_weight_space_programming/# Experiment 03 WSP design spec
 ├── experiments/                           # Runnable CLI entrypoints grouped by experiment
 │   ├── common/
 │   │   └── download_model.py
@@ -92,22 +110,29 @@ weight-scalpel/
 │   │   ├── inspect_neuron.py
 │   │   ├── build_whitepaper.py
 │   │   └── build_presentation.py
-│   └── exp02_domain_pruning/
-│       ├── prepare_benchmarks.py
-│       ├── run_baseline.py
-│       ├── run_pruning_sweep.py
-│       ├── run_full_experiment.py
-│       └── build_pruning_report.py
+│   ├── exp02_domain_pruning/
+│   │   ├── prepare_benchmarks.py
+│   │   ├── run_baseline.py
+│   │   ├── run_pruning_sweep.py
+│   │   ├── run_full_experiment.py
+│   │   └── build_pruning_report.py
+│   └── exp03_weight_space_programming/
+│       ├── run_program.py                 # Live Antigravity Weight-Space DSL probe & full-eval runner
+│       ├── run_wsp.py                     # Automated deterministic WSP-1a/1b/1c sweep
+│       └── build_wsp_report.py
 ├── src/weight_scalpel/
 │   ├── common/                            # Shared config, device, logging, Qwen3 loader
 │   ├── exp01_activation_probing/          # Probing hooks, ANOVA, Soft Atlas, dashboard, DOCX/PDF builders
-│   └── exp02_domain_pruning/              # Disjoint benchmarks, sandboxed metrics, S1-S7 + C1-C2, 5-tab HTML
+│   ├── exp02_domain_pruning/              # Disjoint benchmarks, sandboxed metrics, S1-S7 + C1-C2, 5-tab HTML
+│   └── exp03_weight_space_programming/    # Orthogonal SVD surgery, refusal baking, Weight-Space DSL, 4-tab HTML
 ├── results/
 │   ├── exp01_activation_probing/          # Exp 01 dashboard HTML, JSON, MD report (+ local parquet/npz)
-│   └── exp02_domain_pruning/              # Exp 02 baseline JSON, Tier 1 CSV/JSON, Tier 2 JSON, Pareto HTML, MD report
+│   ├── exp02_domain_pruning/              # Exp 02 baseline JSON, Tier 1 CSV/JSON, Tier 2 JSON, 5-tab HTML, MD report
+│   └── exp03_weight_space_programming/    # Exp 03 programs/*.json, surgeon_log.jsonl, Tier 2 JSON, 4-tab HTML, MD report
 └── tests/
     ├── test_exp01_activation_probing.py
-    └── test_exp02_domain_pruning.py
+    ├── test_exp02_domain_pruning.py
+    └── test_exp03_weight_space_programming.py
 ```
 
 ---
@@ -132,7 +157,15 @@ uv run python experiments/exp02_domain_pruning/run_pruning_sweep.py --tier1-only
 uv run python experiments/exp02_domain_pruning/run_full_experiment.py --mode full-strategies --batch-size 4 --physical-sparsity 0.05
 uv run python experiments/exp02_domain_pruning/build_pruning_report.py
 
-# 4. Run full automated verification suite
+# 4. Experiment 03 — Antigravity Weight-Space Programming (on top of Exp 02 S4)
+uv run python experiments/exp03_weight_space_programming/run_program.py \
+  --mode full-eval --batch-size 4 --max-gen-per-suite 16 \
+  --programs results/exp03_weight_space_programming/programs/prog_v02_dual_hc_boost.json \
+             results/exp03_weight_space_programming/programs/prog_v04_refusal_strong.json \
+             results/exp03_weight_space_programming/programs/prog_v06_refusal_onset_med.json
+uv run python experiments/exp03_weight_space_programming/build_wsp_report.py
+
+# 5. Run full automated verification suite (all 3 experiments)
 uv run ruff check src experiments tests
 uv run pytest -v
 ```

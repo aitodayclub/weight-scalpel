@@ -62,6 +62,8 @@ select = ["E", "F", "I", "UP", "B"]
 "src/weight_scalpel/exp02_domain_pruning/dashboard.py" = ["E501"]
 "src/weight_scalpel/exp02_domain_pruning/report.py" = ["E501"]
 "src/weight_scalpel/exp02_domain_pruning/benchmarks.py" = ["E501"]
+"src/weight_scalpel/exp03_weight_space_programming/dashboard.py" = ["E501"]
+"src/weight_scalpel/exp03_weight_space_programming/report.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

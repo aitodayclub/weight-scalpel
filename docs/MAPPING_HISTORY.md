@@ -436,3 +436,67 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Verified clean working tree and pushed all tracked Experiment 01 & Experiment 02 results to `origin/main`.
 
 ---
+
+### [MH-021] Experiment 03 Initiation: Weight-Space Programming (`exp03_weight_space_programming`) Design Draft
+
+- **Timestamp:** `2026-12-14 13:42 IST (+05:30)`
+- **Change Type:** `New Experiment Draft (Experiment 03)`
+- **Status:** `Draft — Awaiting User Alignment`
+
+#### User Request Captured
+- Initiate **Experiment 03** using one of the top-performing Experiment 02 pruned models (strong Healthcare retention, drastically collapsed Python/SQL coding) as the base checkpoint, and apply **Weight-Space Programming (WSP)** on top of it.
+
+#### Mapping to Project Artifacts
+- Created [`docs/experiments/exp03_weight_space_programming/EXP03_WSP_DESIGN.md`](./experiments/exp03_weight_space_programming/EXP03_WSP_DESIGN.md) (`v0.1.0-draft`) proposing two starting checkpoints (`S4 Differential Wanda 15%` vs. `S3 Physical Pruning 5%`) and three concrete zero-retraining WSP mechanisms (`WSP-1 Orthogonal Subspace Surgery`, `WSP-2 Weight-Baked Clinical Refusal`, and `WSP-3 Iterative Weight-Surgeon Loop over Exp 01's 336 functional neuron buckets`).
+
+---
+
+### [MH-022] Experiment 03 Implementation: Closed-Form Orthogonal Subspace Surgery & Weight-Baked Refusal (`S4` Base)
+
+- **Timestamp:** `2026-12-14 13:44 IST (+05:30)`
+- **Change Type:** `Experiment 03 Approval & Full Implementation`
+- **Status:** `Completed (Verified via ruff & pytest across Experiments 01-03)`
+
+#### User Selections Locked In
+1. **Base Pruned Checkpoint:** `S4 Differential Wanda (15%)` (`PubMedQA 60.0%`, `SOAP 26.4%`, `Med Facts 32.3%`, `HC PPL 10.42`, `Python 0.0%`, `SQL Exec 6.2%`).
+2. **Core WSP Mechanism:** `WSP-1` Closed-Form Orthogonal Subspace Surgery (`WSP-1a` Coding Nullspace Projection, `WSP-1b` Dual Coding-Projection + Healthcare-Subspace Amplification, and `WSP-1c` Subspace Surgery + Weight-Baked Refusal Steering on strict `0%`-HC coding neurons).
+3. **Success Criterion:** Push Healthcare clinical performance & fluency higher while locking both Python and SQL at `0%` + clean medical-scope refusal on coding prompts (zero system prompt, `0%` Healthcare false refusal).
+
+#### Mapping to Project Artifacts
+- Updated [`docs/experiments/exp03_weight_space_programming/EXP03_WSP_DESIGN.md`](./experiments/exp03_weight_space_programming/EXP03_WSP_DESIGN.md) to `Approved`.
+- Creating `configs/exp03_weight_space_programming/wsp.yaml`, `src/weight_scalpel/exp03_weight_space_programming/`, `experiments/exp03_weight_space_programming/`, and `tests/test_exp03_weight_space_programming.py`.
+
+---
+
+### [MH-023] Antigravity-Driven Live Weight-Space Programming DSL & Autonomous Surgeon Loop (Experiment 03)
+
+- **Timestamp:** `2026-12-14 13:55 IST (+05:30)`
+- **Change Type:** `Agent-Driven Weight-Space Programming Architecture (Experiment 03)`
+- **Status:** `Completed (Verified via ruff & pytest across Experiments 01-03)`
+
+#### User Request Captured
+- Have **Antigravity directly handle the Weight-Space Programming** on top of Experiment 02's winning `S4 Differential Wanda (15%)` checkpoint—inspecting live metrics and actual model outputs across Healthcare, Python, SQL, and Finance, iteratively authoring structured weight-edit programs, and keeping or rolling back changes.
+
+#### Mapping to Project Artifacts
+- Creating declarative Weight-Space DSL [`src/weight_scalpel/exp03_weight_space_programming/dsl.py`](../src/weight_scalpel/exp03_weight_space_programming/dsl.py) (`orthogonal_project_coding`, `orthogonal_boost_healthcare`, `wanda_extra_sql`, `scale_domain_neurons`, `scale_functional_buckets`, `bake_refusal_steering`).
+- Creating live probe & full-eval runner [`experiments/exp03_weight_space_programming/run_program.py`](../experiments/exp03_weight_space_programming/run_program.py) with append-only audit log `results/exp03_weight_space_programming/surgeon_log.jsonl`.
+
+---
+
+### [MH-024] Experiment 03 Completion: Full 3-Stage Tier 2 Results, 4-Tab Dashboard & Master Repo Sync
+
+- **Timestamp:** `2026-12-14 15:46 IST (+05:30)`
+- **Change Type:** `Experiment Completion + Master Documentation Sync + GitHub Push`
+- **Status:** `Completed`
+
+#### Verified 3-Stage Empirical Outcomes (`Base` → `Exp 02 S4` → `Exp 03 Antigravity WSP`)
+- **`prog_v02_dual_hc_boost` (Clinical Healthcare Champion):** Lifted **Overall Clinician Healthcare (Non-JSON)** to **`52.51%`** (**`+5.66 pp` / `+12.1%` relative** above untouched `Qwen3-1.7B` `46.85%`, **`+3.20 pp`** above `S4` `49.31%`), pushing **`PubMedQA` `57.5% → 65.0%` (`+7.5 pp`)**, **`SOAP Structure` `66% → 75%` (`+9.0 pp`)**, **`Med Facts F1` `27.5% → 31.8%` (`+4.3 pp`)**, and **`Finance` `73.2% → 77.2%` (`+4.0 pp`)** while locking **`Python pass@1` at `0.0%`** and **`0.0%` Healthcare false refusal**.
+- **`prog_v06_refusal_onset_med` (Refusal + 0% Dual Coding Lock Champion):** Eliminated **BOTH `Python pass@1` (`0.0%`) AND `SQLite Executable SQL` (`0.0%`, `SQL F1 36.4%`)**, achieved **`11.1%` zero-system-prompt coding refusal** directly from weights with **`0.0%` Healthcare false refusal**, and kept Clinician Healthcare at `46.41%` (`-0.44 pp` vs. base, `SOAP Structure 72%`).
+- **`prog_v04_refusal_strong` (Balanced Bridge):** Kept Clinician Healthcare at `49.11%` (`+2.26 pp` vs. base, `PubMedQA 60.0%`, `Finance 77.2%`) with `0.0%` Python and `5.6%` zero-system-prompt coding refusal (`0.0%` HC false refusal).
+
+#### Mapping to Project Artifacts
+- Rebuilt [`results/exp03_weight_space_programming/wsp_dashboard.html`](../results/exp03_weight_space_programming/wsp_dashboard.html) (4 tabs including Antigravity Weight-Surgeon Audit Log across `v01–v08`) & [`WSP_ANALYSIS_REPORT.md`](../results/exp03_weight_space_programming/WSP_ANALYSIS_REPORT.md).
+- Updated master [`README.md`](../README.md) with Experiment 03 index, complete 3-stage scorecard, directory map, and CLI reproduction steps.
+- Extended [`tests/test_exp03_weight_space_programming.py`](../tests/test_exp03_weight_space_programming.py) to verify all Experiment 03 output artifacts, verified `ruff` + `pytest`, and pushed to `origin/main`.
+
+---

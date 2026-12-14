@@ -1,0 +1,41 @@
+{
+  "program_id": "prog_v02_dual_hc_boost",
+  "parent_id": "prog_v01_ortho_sql_lock",
+  "author": "antigravity",
+  "hypothesis": "Adding Coding-orthogonal Healthcare subspace amplification (gamma_hc=0.10) plus gentle +12% gain on pure Healthcare-exclusive neurons in L3-L5 & L24-L25 will improve clinical fluency/QA over S4 while keeping Python & SQL locked at 0%.",
+  "rationale": "Exp 01 ANOVA localized Healthcare-Exclusive circuits specifically in early layers L3-L4 and late layers L24-L26. Boosting strictly orthogonal Healthcare subspaces and zero-coding-firing HC neurons cannot leak back into Python/SQL.",
+  "ops": [
+    {
+      "op": "orthogonal_project_coding",
+      "params": {
+        "layers": [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+        "gamma_code": 0.70,
+        "rank_k": 32
+      }
+    },
+    {
+      "op": "wanda_extra_sql",
+      "params": {
+        "layers": [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+        "sparsity": 0.10
+      }
+    },
+    {
+      "op": "orthogonal_boost_healthcare",
+      "params": {
+        "layers": [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+        "gamma_hc": 0.10,
+        "rank_r": 24
+      }
+    },
+    {
+      "op": "scale_domain_neurons",
+      "params": {
+        "target": "hc_pure",
+        "layers": [3, 4, 5, 24, 25],
+        "fraction": 0.02,
+        "scale": 1.12
+      }
+    }
+  ]
+}

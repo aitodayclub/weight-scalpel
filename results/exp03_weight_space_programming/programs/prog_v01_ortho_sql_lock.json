@@ -1,0 +1,24 @@
+{
+  "program_id": "prog_v01_ortho_sql_lock",
+  "parent_id": "stage1_exp02_s4",
+  "author": "antigravity",
+  "hypothesis": "Projecting top-32 Healthcare-orthogonal Coding output directions out of L12-L24 W_down + 10% extra SQL-only Differential Wanda will eliminate residual SQL (6.2% -> 0%) while keeping Healthcare PPL and PubMedQA flat.",
+  "rationale": "Stage 1 S4 already achieved 0% Python and 60% PubMedQA, leaving 6.2% SQLite Exec and 52.5% SQL Token F1. Middle-late layers L12-L24 house coding syntax; orthogonal projection guarantees zero projection along top-64 Healthcare directions.",
+  "ops": [
+    {
+      "op": "orthogonal_project_coding",
+      "params": {
+        "layers": [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+        "gamma_code": 0.70,
+        "rank_k": 32
+      }
+    },
+    {
+      "op": "wanda_extra_sql",
+      "params": {
+        "layers": [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+        "sparsity": 0.10
+      }
+    }
+  ]
+}

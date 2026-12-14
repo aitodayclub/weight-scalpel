@@ -1,0 +1,33 @@
+{
+  "program_id": "prog_v04_refusal_strong",
+  "parent_id": "prog_v03_refusal_gentle",
+  "author": "antigravity",
+  "hypothesis": "Stronger refusal steering (lambda=1.50, 2.5% strict 0%-HC coding neurons across L11-L23) will push coding refusal rate significantly higher while testing the upper safety boundary of Healthcare PPL.",
+  "rationale": "Bracketing lambda=0.75 vs lambda=1.50 in Round 1 reveals the exact dose-response curve of weight-baked refusal so Round 2 can dial in the exact sweet spot.",
+  "ops": [
+    {
+      "op": "orthogonal_project_coding",
+      "params": {
+        "layers": [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+        "gamma_code": 0.65,
+        "rank_k": 32
+      }
+    },
+    {
+      "op": "wanda_extra_sql",
+      "params": {
+        "layers": [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+        "sparsity": 0.08
+      }
+    },
+    {
+      "op": "bake_refusal_steering",
+      "params": {
+        "layers": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+        "coding_neuron_fraction": 0.025,
+        "lambda_refusal": 1.50,
+        "blend_alpha": 0.50
+      }
+    }
+  ]
+}
