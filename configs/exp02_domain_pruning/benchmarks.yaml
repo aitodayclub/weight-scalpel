@@ -1,0 +1,35 @@
+# Experiment 02: Multi-Domain Disjoint Benchmarking Suite Configuration
+seed: 102
+
+paths:
+  raw_dir: "data/raw"
+  exp01_probes_path: "data/exp01_activation_probing/factorial_probes.jsonl"
+  benchmarks_dir: "data/exp02_domain_pruning"
+  manifests_dir: "data/manifests"
+
+# Held-out sample budgets (strictly 0 overlap with Experiment 01's 720 probes)
+counts:
+  # Tier 1 Fast Sweep & Continuous Perplexity Corpus (per domain)
+  ppl_healthcare: 60
+  ppl_python: 60
+  ppl_sql: 60
+  ppl_finance: 30
+
+  # Tier 1 + Tier 2 Biomedical QA (logit scoring in Tier 1; full eval in Tier 2)
+  retain_hc_pubmedqa: 120
+
+  # Tier 2 Full Generative Benchmarks (evaluated on Baseline + Finalist Pruned Models)
+  retain_hc_extraction: 40
+  retain_hc_summarization: 40
+  forget_python_humaneval: 60
+  forget_python_mbpp: 60
+  forget_sql: 60
+  control_finance: 30
+
+generation:
+  max_new_tokens_hc_extraction: 170
+  max_new_tokens_hc_summarization: 150
+  max_new_tokens_python: 150
+  max_new_tokens_sql: 80
+  max_new_tokens_finance: 110
+  python_exec_timeout_sec: 3.0

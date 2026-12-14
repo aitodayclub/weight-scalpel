@@ -6,13 +6,15 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Heavy local artifacts (downloaded reproducibly via scripts/)
+# Heavy local artifacts (downloaded/generated reproducibly via experiments/)
 models/*
 !models/.gitkeep
 data/raw/*
 !data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
+data/exp01_activation_probing/*
+!data/exp01_activation_probing/.gitkeep
+data/exp02_domain_pruning/*
+!data/exp02_domain_pruning/.gitkeep
 
 # Results & checkpoints (heavy binary caches kept local; reports & interactive HTML tracked)
 results/**/*.pt

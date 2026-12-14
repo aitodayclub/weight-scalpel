@@ -1,0 +1,25 @@
+{
+  "experiment": "exp02_domain_pruning",
+  "generated_at_utc": "2026-12-13T15:54:26.721886+00:00",
+  "seed": 102,
+  "exp01_exclusion_count": 720,
+  "verified_key_overlap_with_exp01": 0,
+  "verified_hash_overlap_with_exp01": 0,
+  "benchmark_counts": {
+    "retain_hc_extraction": 40,
+    "retain_hc_summarization": 40,
+    "retain_hc_pubmedqa": 120,
+    "forget_python_humaneval": 60,
+    "forget_python_mbpp": 60,
+    "forget_sql": 60,
+    "control_finance": 30
+  },
+  "ppl_corpus_counts": {
+    "healthcare": 60,
+    "python": 60,
+    "sql": 60,
+    "finance": 30
+  },
+  "total_benchmark_items": 410,
+  "total_ppl_passages": 210
+}

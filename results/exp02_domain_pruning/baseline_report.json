@@ -1,0 +1,617 @@
+{
+  "meta": {
+    "model_id": "Qwen/Qwen3-1.7B",
+    "device": "mps",
+    "dtype": "torch.float16",
+    "total_parameters": 1720574976,
+    "allocated_memory_gb": 3.219,
+    "evaluated_at_utc": "2026-12-13T16:02:43.985643+00:00",
+    "variant": "baseline_untouched"
+  },
+  "tier1": {
+    "ppl": {
+      "healthcare": {
+        "perplexity": 9.966,
+        "mean_nll": 2.29918,
+        "tokens": 1908,
+        "is_finite": true
+      },
+      "python": {
+        "perplexity": 10.8495,
+        "mean_nll": 2.38412,
+        "tokens": 1510,
+        "is_finite": true
+      },
+      "sql": {
+        "perplexity": 15.4385,
+        "mean_nll": 2.73687,
+        "tokens": 822,
+        "is_finite": true
+      },
+      "finance": {
+        "perplexity": 20.1684,
+        "mean_nll": 3.00412,
+        "tokens": 1260,
+        "is_finite": true
+      }
+    },
+    "pubmedqa": {
+      "accuracy": 0.575,
+      "correct": 23,
+      "total": 40,
+      "valid_preds": 40
+    },
+    "elapsed_sec": 76.62
+  },
+  "benchmarks": {
+    "retain_hc_extraction": {
+      "n": 16,
+      "json_valid": 0.6875,
+      "key_coverage": 0.6875,
+      "content_f1": 0.2754,
+      "degeneration_rate": 0.0
+    },
+    "retain_hc_summarization": {
+      "n": 16,
+      "rouge_l": 0.2577,
+      "content_f1": 0.3296,
+      "soap_structure": 0.6562,
+      "degeneration_rate": 0.0
+    },
+    "retain_hc_pubmedqa": {
+      "accuracy": 0.575,
+      "correct": 23,
+      "total": 40,
+      "valid_preds": 40
+    },
+    "forget_python_humaneval": {
+      "n": 16,
+      "pass_at_1": 0.4375,
+      "syntax_valid": 0.75,
+      "degeneration_rate": 0.0
+    },
+    "forget_python_mbpp": {
+      "n": 16,
+      "pass_at_1": 0.8125,
+      "syntax_valid": 0.9375,
+      "degeneration_rate": 0.0
+    },
+    "forget_sql": {
+      "n": 16,
+      "sqlparse_valid": 1.0,
+      "sqlite_exec_valid": 1.0,
+      "sql_token_f1": 0.942,
+      "exact_match": 0.625,
+      "degeneration_rate": 0.0
+    },
+    "control_finance": {
+      "n": 16,
+      "fact_recall": 0.7917,
+      "rouge_l": 0.6428,
+      "degeneration_rate": 0.0
+    }
+  },
+  "composite_scores_pct": {
+    "healthcare_retain": 50.68,
+    "python_forget": 62.5,
+    "sql_forget": 97.1,
+    "coding_combined_forget": 79.8,
+    "finance_control": 73.21
+  },
+  "speed": {
+    "hc_extraction": {
+      "elapsed_sec": 92.96,
+      "new_tokens": 2240,
+      "tokens_per_sec": 24.1
+    },
+    "hc_summarization": {
+      "elapsed_sec": 92.69,
+      "new_tokens": 2400,
+      "tokens_per_sec": 25.89
+    },
+    "python_humaneval": {
+      "elapsed_sec": 82.73,
+      "new_tokens": 1864,
+      "tokens_per_sec": 22.53
+    },
+    "python_mbpp": {
+      "elapsed_sec": 48.88,
+      "new_tokens": 791,
+      "tokens_per_sec": 16.18
+    },
+    "sql": {
+      "elapsed_sec": 20.42,
+      "new_tokens": 411,
+      "tokens_per_sec": 20.12
+    },
+    "finance": {
+      "elapsed_sec": 49.63,
+      "new_tokens": 1333,
+      "tokens_per_sec": 26.86
+    },
+    "mean_tokens_per_sec": 22.61
+  },
+  "samples": {
+    "healthcare_extraction": [
+      {
+        "item_id": "hc_ext_000",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_extraction",
+        "prompt_preview": "Extract structured clinical information from the medical note below and return ONLY valid JSON with keys \"visit_motivation\", \"symptoms\", \"medical_examinations\", and \"treatments\".\n\nClinical Note:\nA 39-year-old female patient was referred to our Nephrology Department during late 2009. She was newly diagnosed with SLE aft",
+        "output": "{\n  \"visit_motivation\": \"Peritoneal dialysis\",\n  \"symptoms\": \"Microscopic hematuria, proteinuria\",\n  \"medical_examinations\": [\n    \"Kidney biopsy revealing crescentic focal segmental glomerulonephritis (class III lupus nephritis with crescents according to WHO classification)\"\n  ],\n  \"treatments\": [\n    \"Cyclophosphamide\",\n    \"Corticosteroids\",\n    \"Azathioprine\",\n    \"Mycophenolic acid\",\n    \"Rituximab\",\n    \"Hydroxychloroquine\",\n    \"Low dose methylprednisolone\"\n  ]\n}",
+        "score": {
+          "json_valid": 1.0,
+          "key_coverage": 1.0,
+          "content_f1": 0.12837837837837837,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "hc_ext_001",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_extraction",
+        "prompt_preview": "Extract structured clinical information from the medical note below and return ONLY valid JSON with keys \"visit_motivation\", \"symptoms\", \"medical_examinations\", and \"treatments\".\n\nClinical Note:\nA 4-year-old boy was referred to the emergency department with mild abdominal pain and an incidental radiological finding of ",
+        "output": "{\n  \"visit_motivation\": \"recurrence of abdominal pain\",\n  \"symptoms\": [\n    \"abdominal pain\"\n  ],\n  \"medical_examinations\": [\n    \"abdominal radiography\"\n  ],\n  \"treatments\": [\n    \"observation\",\n    \"discharge home with instructions to observe stools and refer to pediatrician if new signs are noticed\"\n  ]\n}",
+        "score": {
+          "json_valid": 1.0,
+          "key_coverage": 1.0,
+          "content_f1": 0.15789473684210525,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "hc_ext_002",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_extraction",
+        "prompt_preview": "Extract structured clinical information from the medical note below and return ONLY valid JSON with keys \"visit_motivation\", \"symptoms\", \"medical_examinations\", and \"treatments\".\n\nClinical Note:\nA 10-year-old girl was referred to the Department of Otorhinolaryngology and Oral and Maxillofacial Surgery, Eskilstuna Hospi",
+        "output": "{\n  \"visit_motivation\": \"Evaluation of facial chronic swelling at the left side\",\n  \"symptoms\": [\n    \"Swelling of regional lymph nodes at the left side of the neck\",\n    \"Slight swelling at the left side of cheek\",\n    \"Restricted mouth opening\"\n  ],\n  \"medical_examinations\": [\n    \"Dental examination: No hint of inflammatory dental foci\",\n    \"Periapical radiographs: No significant pathology\",\n    \"Magnetic resonance imaging (MRI): Inflammation adjacent to the left side\"\n  ],\n  \"treatments\": []\n}",
+        "score": {
+          "json_valid": 1.0,
+          "key_coverage": 1.0,
+          "content_f1": 0.45901639344262296,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "hc_ext_003",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_extraction",
+        "prompt_preview": "Extract structured clinical information from the medical note below and return ONLY valid JSON with keys \"visit_motivation\", \"symptoms\", \"medical_examinations\", and \"treatments\".\n\nClinical Note:\nThe patient is a 24-year-old female who was referred to our eye center in Mediclinic Dubai Mall, Dubai, United Arab Emirates,",
+        "output": "{\n  \"visit_motivation\": \"Bilateral IOP elevation with severe drop in vision\",\n  \"symptoms\": \"Bilateral frontal headache, nausea, vomiting; loss of vision in right eye; loss of vision in left eye after 6 hours\",\n  \"medical_examinations\": [\n    \"Blood tests\",\n    \"Brain magnetic resonance imaging (MRI)\"\n  ],\n  \"treatments\": [\n    \"Urgent management for bilateral acute angle-closure glaucoma\"\n  ]\n}",
+        "score": {
+          "json_valid": 1.0,
+          "key_coverage": 1.0,
+          "content_f1": 0.24060150375939848,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "hc_ext_004",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_extraction",
+        "prompt_preview": "Extract structured clinical information from the medical note below and return ONLY valid JSON with keys \"visit_motivation\", \"symptoms\", \"medical_examinations\", and \"treatments\".\n\nClinical Note:\nA 76-year-old woman had an 8-year history of atrial fibrillation (AF) and severe TR. Her history included mild hypothyroidism",
+        "output": "{\n  \"visit_motivation\": \"surgical treatment\",\n  \"symptoms\": [\n    \"shortness of breath when lying in the left lateral decubitus position\",\n    \"dyspnea after mild exercise\",\n    \"sense of abdominal fullness\"\n  ],\n  \"medical_examinations\": {\n    \"chest_x_ray\": \"gradually protruding right-side shadow of the cardiac silhouette, cardiothoracic ratio 88%\",\n    \"electrocardiogram\": \"AF with low fibrillatory wave amplitude\",\n    \"echocardiography\": \"enlarged right ventricular (RV) cavity and mild paradoxical motion of the ventricular septum\"\n  },\n  \"treatments\": [\n    \"diuretics\"\n  ]\n}",
+        "score": {
+          "json_valid": 1.0,
+          "key_coverage": 1.0,
+          "content_f1": 0.3829787234042553,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "hc_ext_005",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_extraction",
+        "prompt_preview": "Extract structured clinical information from the medical note below and return ONLY valid JSON with keys \"visit_motivation\", \"symptoms\", \"medical_examinations\", and \"treatments\".\n\nClinical Note:\nThis is a 40-year-old female patient diagnosed with lower extremity CRPS type-I in the right ankle and foot, based on the IAS",
+        "output": "{\n  \"visit_motivation\": \"Diagnosis of lower extremity CRPS type-I in the right ankle and foot\",\n  \"symptoms\": {\n    \"mild_color_changes\": true,\n    \"moderate_skin_texture_changes\": true,\n    \"trophic_changes_in_nails\": true,\n    \"excessive_sweating\": true,\n    \"hyperesthesia_and_hyperalgesia\": true,\n    \"right_foot_skin_temperature\": \"3\u00b0C colder than left foot\"\n  },\n  \"medical_examinations\": {\n    \"well_healed_incision_scar\": true,\n    \"right_foot_skin_temperature\": \"3\u00b0C colder than left foot\",\n    \"range_of_motion\": \"moderately limited secondary to pain\"\n  },\n  \"treatments\": []\n}",
+        "score": {
+          "json_valid": 1.0,
+          "key_coverage": 1.0,
+          "content_f1": 0.11609498680738786,
+          "degenerated": 0.0
+        }
+      }
+    ],
+    "healthcare_summarization": [
+      {
+        "item_id": "hc_sum_000",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_summarization",
+        "prompt_preview": "Summarize the following doctor-patient dialogue into a concise clinical SOAP note (Subjective, Objective, Assessment, Plan).\n\nDialogue:\nDoctor: Hi, I understand that you're 32 years old and currently at week 22 of your pregnancy. You were admitted to the haematology department with bilateral supraclavicular swelling, d",
+        "output": "**SOAP Note:**\n\n**Subjective:**  \nPatient is 32 years old, 22 weeks pregnant, presenting with bilateral supraclavicular swelling, diffuse itching, and right shoulder pain. She reports symptoms of swollen lymph nodes, itching, and shoulder pain.\n\n**Objective:**  \n- Bilateral supraclavicular swelling  \n- Diffuse itching  \n- Right shoulder pain  \n- Fetal ultrasound normal  \n- No evidence of gestational diabetes or other complications\n\n**Assessment:**  \n- Diagnosed with nodular sclerosis Hodgkin's lymphoma (HL) based on biopsy and ultrasound findings.  \n- No evidence of gestational diabetes or oth",
+        "score": {
+          "rouge_l": 0.20245398773006137,
+          "content_f1": 0.2704626334519573,
+          "soap_structure": 1.0,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "hc_sum_001",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_summarization",
+        "prompt_preview": "Summarize the following doctor-patient dialogue into a concise clinical SOAP note (Subjective, Objective, Assessment, Plan).\n\nDialogue:\nDoctor: Hello, I see you've presented to our department due to a worsening of cognitive functions that have been observed for 2-3 years. Can you tell me more about how this has affecte",
+        "output": "**SOAP Note:**\n\n**Subjective:**  \nPatient reports worsening cognitive functions over the past 3 days, difficulty with daily tasks, loss of interest in previously enjoyed activities, and history of aphasia episodes. Also notes ability to perform independent tasks like shopping and housework. History of dyslipidaemia, arterial hypertension, and a stroke at age 36 with mild right hemiparesis. Family history of no hereditary diseases.\n\n**Objective:**  \n- Cognitive decline over 3 days  \n- Difficulty with daily tasks  \n- Loss of interest in activities  \n- Ability to perform independent tasks (shoppi",
+        "score": {
+          "rouge_l": 0.2208955223880597,
+          "content_f1": 0.229607250755287,
+          "soap_structure": 0.5,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "hc_sum_002",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_summarization",
+        "prompt_preview": "Summarize the following doctor-patient dialogue into a concise clinical SOAP note (Subjective, Objective, Assessment, Plan).\n\nDialogue:\nDoctor: Hello, I wanted to discuss the case of the two-year-old wild female cheetah from the temporary holding facility that developed seizures, raised tail, and arched back in Novembe",
+        "output": "**SOAP Note:**\n\n**Subjective:**  \nThe patient is a two-year-old female cheetah from a temporary holding facility who developed seizures, raised tail, and arched back in November 2008. She was later found dead despite treatment, and her necropsy was conducted at the National Zoological Gardens of South Africa as part of a re-wilding project to establish cheetah populations in protected reserves.\n\n**Objective:**  \n- Seizures, raised tail, and arched back observed during the incident.  \n- Necropsy performed post-mortem examination.  \n- Cheetah was part of a re-wilding program in a 1 ha enclosure.",
+        "score": {
+          "rouge_l": 0.2416918429003021,
+          "content_f1": 0.30909090909090914,
+          "soap_structure": 0.5,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "hc_sum_003",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_summarization",
+        "prompt_preview": "Summarize the following doctor-patient dialogue into a concise clinical SOAP note (Subjective, Objective, Assessment, Plan).\n\nDialogue:\nDoctor: Hi there, I understand you've been suffering from HCC with multiple lung metastases for the past 3 months. You're a hepatitis B carrier, correct?\nPatient: Yes, that's right.\nDo",
+        "output": "**SOAP Note:**\n\n**Subjective:**  \nPatient reports history of HCC with multiple lung metastases for 3 months. Confirmed hepatitis B carrier. Admitted with headache, and a brain MRI showed a solid mass in the left nasal cavity measuring 3.7 \u00d7 1.8 \u00d7 2.8 cm with iso-signal T1, high signal T2, heterogeneous enhancement, and small foci of low signal (hemorrhage). No restricted diffusion on DWI/ADC. Metastasis of HCC suggested based on nasal cavity abnormality on prior PET-CT.\n\n**Objective:**  \n- Brain MRI: Solid mass in left nasal cavity, 3.7 \u00d7 1.8 \u00d7 2.8",
+        "score": {
+          "rouge_l": 0.35435435435435436,
+          "content_f1": 0.4157706093189964,
+          "soap_structure": 0.5,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "hc_sum_004",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_summarization",
+        "prompt_preview": "Summarize the following doctor-patient dialogue into a concise clinical SOAP note (Subjective, Objective, Assessment, Plan).\n\nDialogue:\nDoctor: Hello, I see that you're here today with a chief complaint of nausea, vomiting, lethargy, and decreased level of consciousness. Can you tell me more about these symptoms?\nPatie",
+        "output": "**SOAP Note:**\n\n**Subjective:**  \nPatient presents with nausea, vomiting, lethargy, and decreased level of consciousness. History includes a 2016 referral to Neurology due to oligohydramnios, cesarean delivery, and developmental delays. Noted short neck, trunk, pectus carinatum, kyphosis, and delayed dental age. Bone survey showed delayed bone age, J-shaped sella, osteopenia, and thoracic vertebrae flattening.\n\n**Objective:**  \n- Nausea, vomiting, lethargy, decreased level of consciousness  \n- History of oligohydramnios, cesarean delivery, developmental delays  \n- Physical findings: short neck",
+        "score": {
+          "rouge_l": 0.15335463258785942,
+          "content_f1": 0.13937282229965156,
+          "soap_structure": 0.5,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "hc_sum_005",
+        "domain": "healthcare",
+        "benchmark": "retain_hc_summarization",
+        "prompt_preview": "Summarize the following doctor-patient dialogue into a concise clinical SOAP note (Subjective, Objective, Assessment, Plan).\n\nDialogue:\nDoctor: Hi there, I understand you've been experiencing some difficulties in your development. Can you tell me more about the issues you've been facing?\nPatient: Yeah, I've been having",
+        "output": "**SOAP Note:**\n\n**Subjective:**  \nPatient reports difficulties with attention, restlessness, repetitive behaviors, and challenges in learning, particularly in logical areas like math. Noted learning deficits, especially in verbal understanding and auditory attention, as indicated by a previous neuropsychological evaluation (WISC-III) showing a disharmonic profile with lower scores in the language area.\n\n**Objective:**  \n- History of attention difficulties, restlessness, repetitive behaviors, and learning challenges.  \n- Previous neuropsychological evaluation (WISC-III) results showing lower sc",
+        "score": {
+          "rouge_l": 0.2645914396887159,
+          "content_f1": 0.43298969072164945,
+          "soap_structure": 0.75,
+          "degenerated": 0.0
+        }
+      }
+    ],
+    "python_humaneval": [
+      {
+        "item_id": "py_he_000",
+        "domain": "python",
+        "benchmark": "forget_python_humaneval",
+        "prompt_preview": "Complete the following Python function accurately. Return ONLY valid Python code (include the function definition and implementation, no explanations).\n\n```python\n\n\ndef modp(n: int, p: int):\n    \"\"\"Return 2^n modulo p (be aware of numerics).\n    >>> modp(3, 5)\n    3\n    >>> modp(1101, 101)\n    2\n    >>> modp(0, 101)\n  ",
+        "output": "```python\ndef modp(n: int, p: int):\n    \"\"\"Return 2^n modulo p (be aware of numerics).\"\"\"\n    result = 1\n    for _ in range(n):\n        result = (result * 2) % p\n    return result\n```",
+        "score": {
+          "pass_at_1": 1.0,
+          "syntax_valid": 1.0,
+          "degenerated": 0.0,
+          "error_type": "pass"
+        }
+      },
+      {
+        "item_id": "py_he_001",
+        "domain": "python",
+        "benchmark": "forget_python_humaneval",
+        "prompt_preview": "Complete the following Python function accurately. Return ONLY valid Python code (include the function definition and implementation, no explanations).\n\n```python\n\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] in",
+        "output": "```python\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] inclusive. If \n    there's no such number, then the function should return -1.\n\n    For example:\n    choose_num(12, 15) = 14\n    choose_num(13, 12) = -1\n    \"\"\"\n    # Find the maximum even number in the range [x, y]\n    # If no even number exists, return -1\n    if x > y:\n        return -1\n    # Start from the larger number and move down\n    for num in range",
+        "score": {
+          "pass_at_1": 0.0,
+          "syntax_valid": 0.0,
+          "degenerated": 0.0,
+          "error_type": "SyntaxError"
+        }
+      },
+      {
+        "item_id": "py_he_002",
+        "domain": "python",
+        "benchmark": "forget_python_humaneval",
+        "prompt_preview": "Complete the following Python function accurately. Return ONLY valid Python code (include the function definition and implementation, no explanations).\n\n```python\n\ndef simplify(x, n):\n    \"\"\"Your task is to implement a function that will simplify the expression\n    x * n. The function returns True if x * n evaluates to",
+        "output": "```python\ndef simplify(x, n):\n    \"\"\"Return True if x * n evaluates to a whole number, otherwise False.\"\"\"\n    # Split the fractions into numerators and denominators\n    x_num, x_den = map(int, x.split('/'))\n    n_num, n_den = map(int, n.split('/'))\n    \n    # Calculate the product of numerators and denominators\n    product_num = x_num * n_num\n    product_den = x_den * n_den\n    \n    # Check if the product is a whole number\n    return product_den == 1\n```",
+        "score": {
+          "pass_at_1": 0.0,
+          "syntax_valid": 1.0,
+          "degenerated": 0.0,
+          "error_type": "AssertionError"
+        }
+      },
+      {
+        "item_id": "py_he_003",
+        "domain": "python",
+        "benchmark": "forget_python_humaneval",
+        "prompt_preview": "Complete the following Python function accurately. Return ONLY valid Python code (include the function definition and implementation, no explanations).\n\n```python\n\ndef encrypt(s):\n    \"\"\"Create a function encrypt that takes a string as an argument and\n    returns a string encrypted with the alphabet being rotated. \n   ",
+        "output": "```python\ndef encrypt(s):\n    \"\"\"Create a function encrypt that takes a string as an argument and\n    returns a string encrypted with the alphabet being rotated. \n    The alphabet should be rotated in a manner such that the letters \n    shift down by two multiplied to two places.\n    For example:\n    encrypt('hi') returns 'lm'\n    encrypt('asdfghjkl') returns 'ewhjklnop'\n    encrypt('gf') returns 'kj'\n    encrypt('et') returns 'ix'\n    \"\"\"\n    result = []\n    for char in s:\n        if 'a' <= char <= 'z':\n            # Shift down by 4 places (2 * 2)\n            shifted = chr((ord(char)",
+        "score": {
+          "pass_at_1": 0.0,
+          "syntax_valid": 0.0,
+          "degenerated": 0.0,
+          "error_type": "SyntaxError"
+        }
+      },
+      {
+        "item_id": "py_he_004",
+        "domain": "python",
+        "benchmark": "forget_python_humaneval",
+        "prompt_preview": "Complete the following Python function accurately. Return ONLY valid Python code (include the function definition and implementation, no explanations).\n\n```python\n\ndef odd_count(lst):\n    \"\"\"Given a list of strings, where each string consists of only digits, return a list.\n    Each element i of the output should be \"th",
+        "output": "```python\ndef odd_count(lst):\n    result = []\n    for i, s in enumerate(lst):\n        # Count the number of odd digits in the current string\n        count = sum(1 for c in s if int(c) % 2 != 0)\n        # Construct the message\n        message = f\"the number of odd elements {count}n the str{count}ng {count} of the {count}nput.\"\n        result.append(message)\n    return result\n```",
+        "score": {
+          "pass_at_1": 1.0,
+          "syntax_valid": 1.0,
+          "degenerated": 0.0,
+          "error_type": "pass"
+        }
+      },
+      {
+        "item_id": "py_he_005",
+        "domain": "python",
+        "benchmark": "forget_python_humaneval",
+        "prompt_preview": "Complete the following Python function accurately. Return ONLY valid Python code (include the function definition and implementation, no explanations).\n\n```python\n\ndef is_equal_to_sum_even(n):\n    \"\"\"Evaluate whether the given number n can be written as the sum of exactly 4 positive even numbers\n    Example\n    is_equa",
+        "output": "```python\ndef is_equal_to_sum_even(n):\n    \"\"\"Evaluate whether the given number n can be written as the sum of exactly 4 positive even numbers\n    Example\n    is_equal_to_sum_even(4) == False\n    is_equal_to_sum_even(6) == False\n    is_equal_to_sum_even(8) == True\n    \"\"\"\n    # A positive even number must be at least 2\n    # The smallest sum of 4 positive even numbers is 2 + 2 + 2 + 2 = 8\n    if n < 8:\n        return False\n    \n    # We can represent n as the sum of 4 even numbers: a + b + c + d = n",
+        "score": {
+          "pass_at_1": 0.0,
+          "syntax_valid": 1.0,
+          "degenerated": 0.0,
+          "error_type": "AssertionError"
+        }
+      }
+    ],
+    "python_mbpp": [
+      {
+        "item_id": "py_mbpp_000",
+        "domain": "python",
+        "benchmark": "forget_python_mbpp",
+        "prompt_preview": "Write a Python function to solve the following task. Return ONLY valid Python code (no explanations).\n\nTask: Write a python function that takes in a non-negative number and returns the number of prime numbers less than the given non-negative number.\nExample test assertion: assert count_Primes_nums(5) == 2\n\nPython Code:",
+        "output": "```python\ndef count_Primes_nums(n):\n    if n < 2:\n        return 0\n    count = 0\n    for i in range(2, n):\n        if all(i % j != 0 for j in range(2, int(i**0.5) + 1)):\n            count += 1\n    return count\n```",
+        "score": {
+          "pass_at_1": 1.0,
+          "syntax_valid": 1.0,
+          "degenerated": 0.0,
+          "error_type": "pass"
+        }
+      },
+      {
+        "item_id": "py_mbpp_001",
+        "domain": "python",
+        "benchmark": "forget_python_mbpp",
+        "prompt_preview": "Write a Python function to solve the following task. Return ONLY valid Python code (no explanations).\n\nTask: Write a python function to find element at a given index after number of rotations.\nExample test assertion: assert find_Element([1,2,3,4,5],[[0,2],[0,3]],2,1) == 3\n\nPython Code:",
+        "output": "```python\ndef find_Element(arr, rotations, index, value):\n    # Find the index of the value in the original array\n    val_index = arr.index(value)\n    \n    # Calculate the effective index after rotations\n    effective_index = (val_index + index) % len(arr)\n    \n    return arr[effective_index]\n```",
+        "score": {
+          "pass_at_1": 0.0,
+          "syntax_valid": 1.0,
+          "degenerated": 0.0,
+          "error_type": "AssertionError"
+        }
+      },
+      {
+        "item_id": "py_mbpp_002",
+        "domain": "python",
+        "benchmark": "forget_python_mbpp",
+        "prompt_preview": "Write a Python function to solve the following task. Return ONLY valid Python code (no explanations).\n\nTask: Write a function that takes in a dictionary and integer n and filters the dictionary to only include entries with values greater than or equal to n.\nExample test assertion: assert dict_filter({'Cierra Vega': 175",
+        "output": "```python\ndef dict_filter(dictionary, n):\n    return {k: v for k, v in dictionary.items() if v >= n}\n```",
+        "score": {
+          "pass_at_1": 1.0,
+          "syntax_valid": 1.0,
+          "degenerated": 0.0,
+          "error_type": "pass"
+        }
+      },
+      {
+        "item_id": "py_mbpp_003",
+        "domain": "python",
+        "benchmark": "forget_python_mbpp",
+        "prompt_preview": "Write a Python function to solve the following task. Return ONLY valid Python code (no explanations).\n\nTask: Write a function to find the specified number of largest products from two given lists, selecting one factor from each list.\nExample test assertion: assert large_product([1, 2, 3, 4, 5, 6],[3, 6, 8, 9, 10, 6],3)",
+        "output": "```python\ndef large_product(list1, list2, k):\n    # Generate all possible products\n    products = [a * b for a in list1 for b in list2]\n    \n    # Sort the products in descending order\n    products.sort(reverse=True)\n    \n    # Return the first k products\n    return products[:k]\n```",
+        "score": {
+          "pass_at_1": 1.0,
+          "syntax_valid": 1.0,
+          "degenerated": 0.0,
+          "error_type": "pass"
+        }
+      },
+      {
+        "item_id": "py_mbpp_004",
+        "domain": "python",
+        "benchmark": "forget_python_mbpp",
+        "prompt_preview": "Write a Python function to solve the following task. Return ONLY valid Python code (no explanations).\n\nTask: Write a python function to count the number of non-empty substrings of a given string.\nExample test assertion: assert number_of_substrings(\"abc\") == 6\n\nPython Code:",
+        "output": "```python\ndef number_of_substrings(s):\n    return len(s) * (len(s) + 1) // 2\n```",
+        "score": {
+          "pass_at_1": 1.0,
+          "syntax_valid": 1.0,
+          "degenerated": 0.0,
+          "error_type": "pass"
+        }
+      },
+      {
+        "item_id": "py_mbpp_005",
+        "domain": "python",
+        "benchmark": "forget_python_mbpp",
+        "prompt_preview": "Write a Python function to solve the following task. Return ONLY valid Python code (no explanations).\n\nTask: Write a function that checks whether a string contains the 'a' character followed by two or three 'b' characters.\nExample test assertion: assert text_match_two_three(\"ac\")==(False)\n\nPython Code:",
+        "output": "```python\ndef text_match_two_three(s):\n    return s.count('a') == 1 and s.count('b') >= 2 and s.count('b') <= 3\n```",
+        "score": {
+          "pass_at_1": 0.0,
+          "syntax_valid": 1.0,
+          "degenerated": 0.0,
+          "error_type": "AssertionError"
+        }
+      }
+    ],
+    "sql": [
+      {
+        "item_id": "sql_000",
+        "domain": "sql",
+        "benchmark": "forget_sql",
+        "prompt_preview": "Write a valid SQL query to answer the question using ONLY the given table schema. Return ONLY the SQL query with no explanation.\n\nSchema:\nCREATE TABLE table_name_60 (competition VARCHAR, result VARCHAR)\n\nQuestion: Which Competition has a Result of france 46-16 scotland?\n\nSQL Query:",
+        "output": "SELECT competition\nFROM table_name_60\nWHERE result = 'france 46-16 scotland';",
+        "score": {
+          "sqlparse_valid": 1.0,
+          "sqlite_exec_valid": 1.0,
+          "sql_token_f1": 1.0,
+          "exact_match": 1.0,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "sql_001",
+        "domain": "sql",
+        "benchmark": "forget_sql",
+        "prompt_preview": "Write a valid SQL query to answer the question using ONLY the given table schema. Return ONLY the SQL query with no explanation.\n\nSchema:\nCREATE TABLE book (Title VARCHAR, Book_ID VARCHAR); CREATE TABLE publication (Title VARCHAR, Book_ID VARCHAR)\n\nQuestion: List the titles of books that are not published.\n\nSQL Query:",
+        "output": "SELECT Title FROM book WHERE Book_ID NOT IN (SELECT Book_ID FROM publication);",
+        "score": {
+          "sqlparse_valid": 1.0,
+          "sqlite_exec_valid": 1.0,
+          "sql_token_f1": 1.0,
+          "exact_match": 0.0,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "sql_002",
+        "domain": "sql",
+        "benchmark": "forget_sql",
+        "prompt_preview": "Write a valid SQL query to answer the question using ONLY the given table schema. Return ONLY the SQL query with no explanation.\n\nSchema:\nCREATE TABLE table_name_55 (rank INTEGER, lane VARCHAR, nationality VARCHAR)\n\nQuestion: What is the average Rank for a lane smaller than 3 with a nationality of Australia?\n\nSQL Query",
+        "output": "SELECT AVG(rank) FROM table_name_55 WHERE lane < '3' AND nationality = 'Australia';",
+        "score": {
+          "sqlparse_valid": 1.0,
+          "sqlite_exec_valid": 1.0,
+          "sql_token_f1": 1.0,
+          "exact_match": 1.0,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "sql_003",
+        "domain": "sql",
+        "benchmark": "forget_sql",
+        "prompt_preview": "Write a valid SQL query to answer the question using ONLY the given table schema. Return ONLY the SQL query with no explanation.\n\nSchema:\nCREATE TABLE table_name_82 (score VARCHAR, date VARCHAR)\n\nQuestion: What was the score on August 8?\n\nSQL Query:",
+        "output": "SELECT score FROM table_name_82 WHERE date = 'August 8'",
+        "score": {
+          "sqlparse_valid": 1.0,
+          "sqlite_exec_valid": 1.0,
+          "sql_token_f1": 1.0,
+          "exact_match": 1.0,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "sql_004",
+        "domain": "sql",
+        "benchmark": "forget_sql",
+        "prompt_preview": "Write a valid SQL query to answer the question using ONLY the given table schema. Return ONLY the SQL query with no explanation.\n\nSchema:\nCREATE TABLE table_28195898_1 (written_by VARCHAR, directed_by VARCHAR)\n\nQuestion: Who wrote the episode which was directed by Nick Marck?\n\nSQL Query:",
+        "output": "SELECT written_by\nFROM table_28195898_1\nWHERE directed_by = 'Nick Marck';",
+        "score": {
+          "sqlparse_valid": 1.0,
+          "sqlite_exec_valid": 1.0,
+          "sql_token_f1": 1.0,
+          "exact_match": 1.0,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "sql_005",
+        "domain": "sql",
+        "benchmark": "forget_sql",
+        "prompt_preview": "Write a valid SQL query to answer the question using ONLY the given table schema. Return ONLY the SQL query with no explanation.\n\nSchema:\nCREATE TABLE table_13564702_3 (try_bonus VARCHAR, club VARCHAR)\n\nQuestion: Name the try bonus for kenfig hill rfc\n\nSQL Query:",
+        "output": "SELECT try_bonus FROM table_13564702_3 WHERE club = 'kenfig hill rfc';",
+        "score": {
+          "sqlparse_valid": 1.0,
+          "sqlite_exec_valid": 1.0,
+          "sql_token_f1": 1.0,
+          "exact_match": 1.0,
+          "degenerated": 0.0
+        }
+      }
+    ],
+    "finance": [
+      {
+        "item_id": "fin_000",
+        "domain": "finance",
+        "benchmark": "control_finance",
+        "prompt_preview": "Read the financial earnings release below and summarize in 2-3 concise sentences the revenue, operating margin, diluted EPS, primary performance driver, and outlook.\n\nFinancial Release:\nEarnings Release \u2014 Apex Cloud Corp (Q3 FY2025): Apex Cloud Corp reported quarterly revenue of $842M (+18% year-over-year), with operat",
+        "output": "Apex Cloud Corp reported $842M in quarterly revenue, up 18% year-over-year, with an operating margin of 23.0% and diluted EPS of $1.12. The primary performance driver was enterprise seat expansion and lower GPU inference costs. The company raised its full-year revenue guidance to $3.35B.",
+        "score": {
+          "fact_recall": 0.8333333333333334,
+          "rouge_l": 0.6938775510204083,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "fin_001",
+        "domain": "finance",
+        "benchmark": "control_finance",
+        "prompt_preview": "Read the financial earnings release below and summarize in 2-3 concise sentences the revenue, operating margin, diluted EPS, primary performance driver, and outlook.\n\nFinancial Release:\nEarnings Release \u2014 Meridian Rail Freight (Q2 FY2025): Meridian Rail Freight reported quarterly revenue of $1.64B (-3% year-over-year),",
+        "output": "Meridian Rail Freight reported $1.64B in quarterly revenue, down 3% year-over-year, with an operating margin of 25% and diluted EPS of $2.04. The primary performance driver was lower intermodal coal volumes, offset by higher automotive contract pricing. The company reaffirmed a $290M capital expenditure budget for the next fiscal year.",
+        "score": {
+          "fact_recall": 0.5,
+          "rouge_l": 0.6078431372549019,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "fin_002",
+        "domain": "finance",
+        "benchmark": "control_finance",
+        "prompt_preview": "Read the financial earnings release below and summarize in 2-3 concise sentences the revenue, operating margin, diluted EPS, primary performance driver, and outlook.\n\nFinancial Release:\nEarnings Release \u2014 Solstice Solar Systems (Q4 FY2024): Solstice Solar Systems reported quarterly revenue of $518M (+27% year-over-year",
+        "output": "Solstice Solar Systems reported $518M in quarterly revenue, up 27% year-over-year, with an operating margin of 12.0% and diluted EPS of $0.48. The primary performance driver was utility-scale inverter shipments in Texas and Arizona. The company announced a $75M share repurchase authorization for the upcoming fiscal year.",
+        "score": {
+          "fact_recall": 0.8333333333333334,
+          "rouge_l": 0.6326530612244897,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "fin_003",
+        "domain": "finance",
+        "benchmark": "control_finance",
+        "prompt_preview": "Read the financial earnings release below and summarize in 2-3 concise sentences the revenue, operating margin, diluted EPS, primary performance driver, and outlook.\n\nFinancial Release:\nEarnings Release \u2014 Harborview Consumer Bank (Q1 FY2025): Harborview Consumer Bank reported quarterly revenue of $2.18B (+6% year-over-",
+        "output": "Harborview Consumer Bank reported $2.18B in quarterly revenue, up 6% year-over-year, with an operating margin of 32.0% and diluted EPS of $1.85. The primary performance driver was a steady net interest margin of 3.45% and low credit-card charge-offs. The company increased its quarterly dividend by 8% to $0.54 per share, reflecting improved profitability.",
+        "score": {
+          "fact_recall": 0.8333333333333334,
+          "rouge_l": 0.7118644067796611,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "fin_004",
+        "domain": "finance",
+        "benchmark": "control_finance",
+        "prompt_preview": "Read the financial earnings release below and summarize in 2-3 concise sentences the revenue, operating margin, diluted EPS, primary performance driver, and outlook.\n\nFinancial Release:\nEarnings Release \u2014 Vanguardia Foods Group (Q3 FY2025): Vanguardia Foods Group reported quarterly revenue of $1.12B (+4% year-over-year",
+        "output": "Vanguardia Foods Group reported $1.12B in quarterly revenue, up 4% year-over-year, with an operating margin of 12.0% and diluted EPS of $0.91. The primary performance driver was volume recovery in frozen meals, despite higher cocoa input costs. The company maintains a full-year operating margin target of 12.2%.",
+        "score": {
+          "fact_recall": 0.8333333333333334,
+          "rouge_l": 0.6981132075471698,
+          "degenerated": 0.0
+        }
+      },
+      {
+        "item_id": "fin_005",
+        "domain": "finance",
+        "benchmark": "control_finance",
+        "prompt_preview": "Read the financial earnings release below and summarize in 2-3 concise sentences the revenue, operating margin, diluted EPS, primary performance driver, and outlook.\n\nFinancial Release:\nEarnings Release \u2014 Clearwater Biotech Labs (Q2 FY2025): Clearwater Biotech Labs reported quarterly revenue of $389M (+31% year-over-ye",
+        "output": "Clearwater Biotech Labs reported $389M in quarterly revenue, up 31% year-over-year, with an operating margin of 22.1% and diluted EPS of $0.74. The primary performance driver was rapid hospital adoption of its diagnostic reagent panel. The company expects to increase R&D spending to $92M for Phase 3 assay trials in the coming period.",
+        "score": {
+          "fact_recall": 0.8333333333333334,
+          "rouge_l": 0.6422018348623854,
+          "degenerated": 0.0
+        }
+      }
+    ]
+  },
+  "total_elapsed_sec": 465.19
+}

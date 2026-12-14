@@ -33,6 +33,7 @@ This file tracks **every initial requirement, new feature, scope modification, a
 | **MH-009** | `2026-12-13 16:52 IST` | Deliverable: IEEE-Grade White Paper (`.docx`) | Added reproducible white paper generator (`scripts/build_whitepaper.py` + `src/weight_scalpel/probing/whitepaper.py`) producing 6 publication-grade 300-DPI figures (architecture/SwiGLU diagram, double dissociation & 28-layer curves, 12×12 & 6×6 heatmaps, ANOVA atlas, Layer 17 raw-vs-bucket visual proof, live Input→Firing→Output walkthroughs) embedded into a human-friendly, IEEE-grade Word white paper (`docs/weight_scalpel_whitepaper.docx`). | `pyproject.toml`, `scripts/build_whitepaper.py`, `src/weight_scalpel/probing/whitepaper.py`, `docs/whitepaper_figures/*`, `docs/weight_scalpel_whitepaper.docx`, `docs/MAPPING_HISTORY.md` | Completed |
 | **MH-010** | `2026-12-13 17:27 IST` | Visual Polish: Masked-Diagonal Heatmaps | Masked trivial `100%` self-overlap diagonals (neutral slate `—`) and switched all `12×12` and `6×6` overlap heatmaps in both `weight_scalpel_dashboard.html` and `docs/weight_scalpel_whitepaper.docx` (`fig3_overlap_heatmaps.png`) to off-diagonal auto-scaled high-contrast palettes (`PowerNorm` / off-diagonal quantile scaling) so off-diagonal domain & task structure pops clearly. | `src/weight_scalpel/probing/dashboard.py`, `src/weight_scalpel/probing/whitepaper.py`, `results/activations/weight_scalpel_dashboard.html`, `docs/whitepaper_figures/fig3_overlap_heatmaps.png`, `docs/weight_scalpel_whitepaper.docx`, `docs/MAPPING_HISTORY.md` | Completed |
 | **MH-011** | `2026-12-13 17:40 IST` | White Paper Review + 16:9 Video Slide Deck PDF | Reviewed & upgraded `docs/weight_scalpel_whitepaper.docx` with skimmable tabular structures (Hypotheses & Verdicts, Dataset Provenance, GitHub Artifact/Log Index, and a dedicated Bridge Table connecting findings to Selective Unlearning [Retraining & Weight-Space Programming], Domain-Aware Pruning, Targeted Distillation, and Weight Adjustment); built a 12-slide 16:9 widescreen presentation PDF (`docs/weight_scalpel_presentation.pdf`) tailored for video storytelling; updated `README.md` for GitHub reviewers. | `src/weight_scalpel/probing/whitepaper.py`, `src/weight_scalpel/probing/presentation.py`, `scripts/build_whitepaper.py`, `scripts/build_presentation.py`, `docs/weight_scalpel_whitepaper.docx`, `docs/weight_scalpel_presentation.pdf`, `README.md`, `docs/MAPPING_HISTORY.md` | Completed |
+| **MH-012** | `2026-12-13 18:49 IST` | Monorepo Pivot + Exp 02 Selective Pruning Draft | Pivoted to a single multi-experiment monorepo layout inside `weight-scalpel` (`common/`, `exp01_activation_probing/`, `exp02_domain_pruning/`) rather than creating separate repos per experiment; drafted Experiment 02 (`docs/EXP02_PRUNING_DESIGN.md`) covering 6 pruning/weight-surgery strategies (Soft Damping, Structured Zeroing, Physical Neuron Removal, Differential Wanda Connection Pruning, Active Sign-Flip/Noise Surgery, Hybrid MLP+Attn) + 2 controls, benchmarked before/after across Healthcare, Python, SQL, and Finance. | `docs/EXP02_PRUNING_DESIGN.md`, `docs/MAPPING_HISTORY.md` | Draft (Awaiting Approval) |
 
 ---
 
@@ -130,7 +131,7 @@ This file tracks **every initial requirement, new feature, scope modification, a
 
 - **Timestamp:** `2026-12-13 14:52 IST (+05:30)`
 - **Change Type:** `Repository Setup + Phase 1 Research Execution + Interactive Visualization Feature`
-- **Status:** `In Progress`
+- **Status:** `Completed (Verified via ruff & pytest — 9/9 passed)`
 
 #### User Request Captured
 1. **GitHub Repository Setup:** Adopt **`weight-scalpel`** as the project repository name, initialize git, connect remote `https://github.com/aitodayclub/weight-scalpel.git`, and push to `main`.
@@ -278,5 +279,92 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Upgrading `src/weight_scalpel/probing/whitepaper.py` & regenerating `docs/weight_scalpel_whitepaper.docx`.
 - Adding `src/weight_scalpel/probing/presentation.py` & `scripts/build_presentation.py` to generate 12-slide 16:9 `docs/weight_scalpel_presentation.pdf`.
 - Updating `README.md` with a clean reviewer navigation table linking all white paper, slide deck, interactive HTML, and mapping history artifacts.
+
+---
+
+### [MH-012] Multi-Experiment Monorepo Restructure Proposal & Experiment 02 (Selective Domain Pruning & Weight Surgery) Draft
+
+- **Timestamp:** `2026-12-13 18:49 IST (+05:30)`
+- **Change Type:** `Architecture Pivot (Single Monorepo) + Experiment 02 Design Draft`
+- **Status:** `Approved — Executed under MH-013`
+
+#### User Request Captured
+1. **Single Multi-Experiment Repository:** Keep all sequential experiments cleanly separated inside the same `weight-scalpel` repo (shared `common/` utilities + distinct `exp01_activation_probing/` and `exp02_domain_pruning/` hierarchies) rather than creating a new repo for each experiment.
+2. **Experiment 02 — Domain-Specific Benchmarking & Selective Coding Pruning:**
+   - Benchmark untouched `Qwen/Qwen3-1.7B` across **Healthcare**, **Python**, **SQL**, and **Finance**.
+   - Explore the full spectrum of pruning & weight modification techniques targeting coding-exclusive neurons/connections (those that never or rarely fire on Healthcare): **Soft Weight Damping**, **Structured Neuron Zeroing**, **Physical Structured Neuron Removal**, **Unstructured Connection Pruning (Differential Wanda)**, **Active Sign-Flip / Noise Surgery**, and **Hybrid MLP + Attention Head Pruning** (+ Random & Shared-Skill controls).
+   - Re-benchmark the altered/pruned models on the exact same held-out test sets to quantify **Healthcare retention (% drop, if any)** vs. **Python/SQL degradation**.
+3. **Draft First:** Present the complete restructure & experimental design draft before refactoring or executing.
+
+#### Mapping to Project Artifacts
+- Created [`docs/EXP02_PRUNING_DESIGN.md`](./EXP02_PRUNING_DESIGN.md) (`v0.1.0-draft`), grounded in exact zero-Healthcare / high-Coding neuron counts queried from `neuron_soft_atlas.parquet` (`26,130` zero-HC Python neurons = `15.2%`; `32,619` zero-HC Coding neurons = `19.0%`; `22,622` double-guarded Coding neurons = `13.2%`).
+- Logged `MH-012` in [`docs/MAPPING_HISTORY.md`](./MAPPING_HISTORY.md).
+
+---
+
+### [MH-013] Multi-Experiment Monorepo Restructure & Full Execution of Experiment 02 (Python + SQL Selective Pruning)
+
+- **Timestamp:** `2026-12-13 18:55 IST (+05:30)`
+- **Change Type:** `Repository Restructure + Experiment 02 Implementation & Execution`
+- **Status:** `Completed (Verified via ruff & pytest — 9/9 passed)`
+
+#### User Request Captured
+1. **Target Both Python & SQL:** Suppress all programming capabilities (both Python code generation and SQL query generation) while preserving Healthcare performance and monitoring Finance as a collateral control.
+2. **Clear Multi-Experiment Monorepo Structure:** Keep all experiments in `weight-scalpel` with unmistakable separation across `common/`, `exp01_activation_probing/`, and `exp02_domain_pruning/` for configs, docs, source code, runnable scripts, data, results, and tests.
+3. **Full Execution:** Proceed directly with restructuring, building strictly disjoint benchmarks, baseline evaluation, pruning/weight-surgery sweep (`S1–S6` + `C1–C2`), and interactive Pareto + Before/After reporting.
+
+#### Mapping to Project Artifacts
+- Restructured `configs/`, `data/`, `docs/experiments/`, `experiments/`, `src/weight_scalpel/`, `results/`, and `tests/` into unified `common/`, `exp01_activation_probing/`, and `exp02_domain_pruning/` namespaces.
+- Building `src/weight_scalpel/exp02_domain_pruning/` (`config.py`, `schemas.py`, `benchmarks.py`, `metrics.py`, `strategies.py`, `evaluator.py`, `report.py`, `dashboard.py`) and runnable scripts under `experiments/exp02_domain_pruning/`.
+
+---
+
+### [MH-014] Discovery & Guarding of Massive-Activation Sink Neuron (`L2 #1821`) in Experiment 02 Pruning
+
+- **Timestamp:** `2026-12-13 21:45 IST (+05:30)`
+- **Change Type:** `Scientific Discovery + Safety-Gate Refinement (Experiment 02)`
+- **Status:** `Completed (Integrated into strategies.py)`
+
+#### Empirical Discovery Captured
+- During the initial Tier 1 sweep on `Qwen/Qwen3-1.7B`, `S2 Structured Zeroing` jumped cleanly at `1%` (`+9.9%` HC PPL, `+78.4%` SQL PPL, `5.00x` selectivity) but exploded to `+42,949%` PPL across all domains at `3%`.
+- Forensic inspection of the `1%–3%` ranked neurons isolated the exact culprit: **`Layer 2, Neuron #1821`** (`global_mean_act = 148.80`, the **#4 highest-energy neuron** in the entire `172,032`-neuron model — a classic Transformer *Massive Activation / Attention Sink* anchor) plus high-energy `Layer 27` residual-norm anchors. Because `L2 #1821` stays massively active on *every* prompt (merely slightly higher on SQL than Healthcare), z-score thresholding mislabeled it `fire_prob_healthcare = 0%`.
+
+#### Mapping to Project Artifacts
+- Upgraded `build_pruning_rankings()` in [`src/weight_scalpel/exp02_domain_pruning/strategies.py`](../src/weight_scalpel/exp02_domain_pruning/strategies.py) with a **Massive-Activation & Raw-Energy Ratio Guard**:
+  1. Excludes the top `2%` highest Healthcare raw-energy backbone neurons (`rms_hc * w_down_norm >= p98`) — automatically protecting `L2 #1821` and `L27` calibration anchors.
+  2. Weights candidate ranking by genuine raw-energy selectivity `max(0, rms_code / (rms_hc + 1e-4) - 1.0)` rather than z-score fire rate alone, ensuring targeted neurons carry substantially higher absolute SwiGLU energy on Python/SQL than on Healthcare.
+
+---
+
+### [MH-015] Resumable Fast-Track Tier 2 Execution (`--resume-tier2`) for User Terminal Run
+
+- **Timestamp:** `2026-12-14 10:35 IST (+05:30)`
+- **Change Type:** `Workflow Enhancement (Experiment 02)`
+- **Status:** `Completed`
+
+#### User Request Captured
+- Fast-track remaining Tier 2 evaluation (`C1 Random Control` + `S3 Physical Pruning`) while keeping the already-completed `S4 Differential Wanda (15%)` and `S2 Structured Zeroing (5%)` finalists, and provide exact commands for the user to run directly in a separate terminal (with `caffeinate -i` to prevent macOS sleep).
+
+#### Mapping to Project Artifacts
+- Added `--resume-tier2` support to [`experiments/exp02_domain_pruning/run_pruning_sweep.py`](../experiments/exp02_domain_pruning/run_pruning_sweep.py) so existing finalists in `tier2_finalists.json` are preserved and skipped cleanly.
+
+---
+
+### [MH-016] Experiment 02 Completion: Tier 2 Finalists, S3 Physical Compression Proof, Pareto HTML Dashboard & Repo Sync
+
+- **Timestamp:** `2026-12-14 10:56 IST (+05:30)`
+- **Change Type:** `Experiment Completion + Documentation Sync + Verification`
+- **Status:** `Completed`
+
+#### Empirical Outcomes Verified
+- **S4 Differential Wanda (`15%` synapses):** `PubMedQA 60.0% (+2.5pp)`, `SOAP ROUGE-L 26.4% (+0.6pp)`, `Medical Content F1 32.3% (+4.8pp)`, `Finance 74.3% (+1.1pp)`, `Clinical PPL 10.42 (+4.5%)` while **Python `pass@1` collapsed to `0.0%`** (`HumanEval 0.0%`, `MBPP 0.0%`) and **SQLite Exec dropped `100.0% → 6.2%`**.
+- **S3 Physical Structured Pruning (`5%` = `8,601` coding neurons physically excised):** Shrunk `Qwen/Qwen3-1.7B` from `1,720,574,976` → `1,667,724,288` params (`-52.85M` = `-3.07%`, `100.8 MB` FP16 saved, `21.7 tok/s` vs `19.2 tok/s` masked `S2`) while obliterating **HumanEval `pass@1` (`0.0%`)**, **MBPP `pass@1` (`0.0%`)**, and **SQLite Exec (`0.0%`)**, keeping `SOAP ROUGE-L 25.7%`, `Medical Content F1 27.9%`, `Finance 73.1%`, and `Clinical PPL 10.71 (+7.4%)`.
+- **C1 Random Control (`5%` matched sparsity):** Still solved `50.0%` MBPP, `18.8%` HumanEval, and `93.8%` SQLite Exec while degrading Clinical PPL worse (`11.66`, `+17.0%`) and SOAP (`22.2%`, `-3.6pp`) — causally proving Experiment 01's neuron map drives the selectivity.
+- **Formal-Syntax Finding:** Strict `{}` JSON formatting dropped to `0%` even as extracted medical content F1 rose (`27.5% → 32.3%`), revealing that JSON curly-brace serialization shares circuits with Python/SQL syntax independently of clinical knowledge.
+
+#### Mapping to Project Artifacts
+- Generated [`results/exp02_domain_pruning/pruning_dashboard.html`](../results/exp02_domain_pruning/pruning_dashboard.html) & [`results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md`](../results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md).
+- Updated master [`README.md`](../README.md) with multi-experiment navigation and full before-vs-after scorecards.
+- Verified zero lint errors (`ruff`) and full test suite (`tests/test_exp01_activation_probing.py` + `tests/test_exp02_domain_pruning.py`).
 
 ---

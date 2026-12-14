@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "weight-scalpel"
 version = "0.1.0"
-description = "Mechanistic Activation Investigation: Mapping Domain-Specific vs. Shared Task/Skill Neurons in Open-Weight SLMs"
+description = "Weight-Scalpel: Mechanistic Activation Probing & Selective Domain Pruning in Open-Weight SLMs"
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 dependencies = [
@@ -54,11 +54,14 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/weight_scalpel/probing/dashboard.py" = ["E501"]
-"src/weight_scalpel/probing/report.py" = ["E501"]
-"src/weight_scalpel/probing/contrast_sets.py" = ["E501"]
-"src/weight_scalpel/probing/whitepaper.py" = ["E501"]
-"src/weight_scalpel/probing/presentation.py" = ["E501"]
+"src/weight_scalpel/exp01_activation_probing/dashboard.py" = ["E501"]
+"src/weight_scalpel/exp01_activation_probing/report.py" = ["E501"]
+"src/weight_scalpel/exp01_activation_probing/contrast_sets.py" = ["E501"]
+"src/weight_scalpel/exp01_activation_probing/whitepaper.py" = ["E501"]
+"src/weight_scalpel/exp01_activation_probing/presentation.py" = ["E501"]
+"src/weight_scalpel/exp02_domain_pruning/dashboard.py" = ["E501"]
+"src/weight_scalpel/exp02_domain_pruning/report.py" = ["E501"]
+"src/weight_scalpel/exp02_domain_pruning/benchmarks.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,54 @@
+# Experiment 02: Selective Coding (Python + SQL) Pruning & Weight Surgery Configuration
+seed: 102
+
+paths:
+  exp01_results_dir: "results/exp01_activation_probing"
+  output_dir: "results/exp02_domain_pruning"
+
+targeting:
+  target_domains: ["python", "sql"]
+  retain_domain: "healthcare"
+  max_hc_fire_rate: 0.01          # Safety gate: <= 1% Healthcare firing rate
+  strict_zero_hc_fire_rate: 0.0   # Strict 0% Healthcare firing gate for active S5 surgery
+  protect_shared_skills: true
+  wanda_hc_penalty_lambda: 2.0    # Differential Wanda healthcare protection factor
+
+# Sparsity fractions swept across strategies (% of total 172,032 MLP neurons or W_down connections)
+sparsity_grid: [0.01, 0.03, 0.05, 0.08, 0.12, 0.15]
+
+strategies:
+  S1_soft_damping:
+    enabled: true
+    sparsities: [0.03, 0.08, 0.15]
+    alphas: [0.25]                # Dimmer factor applied across sparsities
+    extra_alpha_sweep: [0.1]      # Stronger dimmer tested at 15%
+  S2_structured_zeroing:
+    enabled: true
+    sparsities: [0.01, 0.03, 0.05, 0.08, 0.12, 0.15]
+  S3_physical_pruning:
+    enabled: true
+    sparsities: [0.12]            # Real tensor slicing -> parameter, disk & latency reduction
+  S4_differential_wanda:
+    enabled: true
+    sparsities: [0.03, 0.08, 0.15]
+  S5_active_sign_flip:
+    enabled: true
+    betas: [1.0, 2.0]             # Sign-flip scaling factors on strict 0%-HC coding neurons
+    sparsities: [0.01, 0.03, 0.05, 0.08, 0.12]
+    beta2_sparsities: [0.02, 0.05]
+  S6_hybrid_mlp_attn:
+    enabled: true
+    attn_top_k_heads: 32          # Top 32 (~7.1%) coding-selective, low-HC attention heads
+    mlp_sparsities: [0.05, 0.12]
+  C1_random_control:
+    enabled: true
+    sparsities: [0.05, 0.12]
+  C2_shared_skill_ablation:
+    enabled: true
+    sparsities: [0.05, 0.12]
+
+# Criteria for automatically promoting Tier 1 candidates into Tier 2 full generative eval
+tier2_selection:
+  max_hc_ppl_increase_pct: 15.0
+  max_pubmedqa_drop_pp: 5.0
+  top_k_pareto_winners: 5
