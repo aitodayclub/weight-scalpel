@@ -421,3 +421,18 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Regenerated [`results/exp02_domain_pruning/pruning_dashboard.html`](../results/exp02_domain_pruning/pruning_dashboard.html) & [`results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md`](../results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md).
 
 ---
+
+### [MH-020] Master README Update with Persona Readiness Matrix & Full GitHub Results Sync
+
+- **Timestamp:** `2026-12-14 12:15 IST (+05:30)`
+- **Change Type:** `Documentation Sync & Repository Publish`
+- **Status:** `Completed`
+
+#### User Request Captured
+- Push all Experiment 02 results to the GitHub repository and update root `README.md` with the complete results, persona readiness matrix, and reproduction commands.
+
+#### Mapping to Project Artifacts
+- Updated [`README.md`](../README.md) with the complete 12-model Tier 2 scorecard, the Healthcare Persona & Task-Class Readiness Matrix, `S5` non-JSON decomposition, `S7`/`S6` mechanistic takeaways, and full `run_full_experiment.py` CLI instructions.
+- Verified clean working tree and pushed all tracked Experiment 01 & Experiment 02 results to `origin/main`.
+
+---

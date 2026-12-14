@@ -13,7 +13,7 @@
 | **[Experiment 01 — Mechanistic Activation Probing](./docs/experiments/exp01_activation_probing/CASE_STUDY_DESIGN.md)** | Full-model SwiGLU neuron (`172,032`) & attention-head (`448`) probing across `720` controlled `3×4` Domain×Task probes + `6`-domain Summarization contrast set; Soft Bayesian Neuron Atlas & Within-Layer Functional Buckets. | • [Interactive 5-Tab HTML Dashboard (incl. all 172,032 neurons)](./results/exp01_activation_probing/weight_scalpel_dashboard.html)<br>• [Case Study Report (MD)](./results/exp01_activation_probing/CASE_STUDY_REPORT.md)<br>• [IEEE-Grade White Paper (DOCX)](./docs/experiments/exp01_activation_probing/weight_scalpel_whitepaper.docx)<br>• [12-Slide 16:9 Presentation Deck (PDF)](./docs/experiments/exp01_activation_probing/weight_scalpel_presentation.pdf) | **Completed** |
 | **[Experiment 02 — Selective Coding Pruning & Weight Surgery](./docs/experiments/exp02_domain_pruning/EXP02_PRUNING_DESIGN.md)** | Zero-retraining causal pruning of **Python + SQL** circuits across **6 pruning & weight-surgery strategies (`S1–S6`) + 2 controls (`C1–C2`)**, evaluated before vs. after on strictly disjoint Healthcare, Python (`HumanEval`/`MBPP pass@1`), SQL (`SQLite Exec`), and Finance benchmarks. | • [Interactive Pareto & Before/After Output Diff HTML](./results/exp02_domain_pruning/pruning_dashboard.html)<br>• [Pruning Analysis Report (MD)](./results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md)<br>• [Tier 1 Dose-Response Sweep CSV](./results/exp02_domain_pruning/tier1_sweep.csv)<br>• [Tier 2 Full Generative Finalists JSON](./results/exp02_domain_pruning/tier2_finalists.json) | **Completed** |
 
-> **Audit Trail:** Every hypothesis, pivot, discovery, and feature change is logged chronologically with IST timestamps in [`docs/MAPPING_HISTORY.md`](./docs/MAPPING_HISTORY.md) (`MH-001` → `MH-016`).
+> **Audit Trail:** Every hypothesis, pivot, discovery, and feature change is logged chronologically with IST timestamps in [`docs/MAPPING_HISTORY.md`](./docs/MAPPING_HISTORY.md) (`MH-001` → `MH-020`).
 
 ---
 
@@ -44,8 +44,19 @@
 | **C1 Random Control (`5%` random neurons)** | `52.5%` | `22.2%` | `32.3%` | `18.8%` | `50.0%` | `93.8%` | `94.6%` | `74.3%` | `11.66 / 12.1 / 17.8` |
 | **C2 Shared-Skill Ablation (`5%` L5–L13)** | `55.0%` | `26.3%` | `33.0%` | `31.2%` | `75.0%` | `93.8%` | `93.1%` | `66.2%` | `10.92 / 12.4 / 17.0` |
 
+- **Executive Healthcare Persona & Task-Class Readiness Matrix (Clinician vs. EHR IT):**
+
+| Healthcare Task Class | Target Clinical Persona | Baseline | S4 Wanda (`15%`) | S3 Physical (`5%`) | S5 Sign-Flip (`1%`) | Executive Verdict |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| **Class 1: Clinical Summarization (SOAP)** | Doctors, Nurses, Scribes | `25.8%` | **`26.4%` (`+0.6pp`)** | **`25.7%` (`-0.1pp`)** | **`24.8%` (`-1.0pp`)** | **READY** — Zero loss on clinical notes |
+| **Class 2: Biomedical Q&A & Inference** | Physicians, Researchers | `57.5%` | **`60.0%` (`+2.5pp`)** | `52.5%` (`-5.0pp`) | `52.5%` (`-5.0pp`) | **READY on S4** (`+2.5pp` gain) |
+| **Class 3: Human-Readable Info Extraction** | Nurses, Care Coordinators | `27.5%` | **`32.3%` (`+4.8pp`)** | **`27.9%` (`+0.4pp`)** | **`34.4%` (`+6.9pp`)** | **READY** — Improved clinical fact recall |
+| **Class 4: Strict Machine JSON (`json.loads`)** | Hospital IT / EHR Pipelines | `68.8%` | `0.0%` (`-68.8pp`) | `0.0%` (`-68.8pp`) | `0.0%` (`-68.8pp`) | **EXPECTED DROP** *(shared syntax w/ Python & SQL; use grammar decoding if needed)* |
+| **Scope Guardrail: Python + SQL Coding** | IT Security / Compliance | `79.8%` | **`14.7%` (`-65.1pp`)** | **`10.5%` (`-69.3pp`)** | **`6.1%` (`-73.7pp`)** | **GOAL ACHIEVED** — Coding obliterated |
+
 - **Real Physical Compression (`S3`):** Physically excising `8,601` coding neurons shrunk `Qwen/Qwen3-1.7B` from **`1,720,574,976` → `1,667,724,288` parameters (`-52.85M` = `-3.07%`, `100.8 MB` FP16 saved)** and accelerated generation over zero-masking (`19.2 → 21.7 tok/s`), while producing **exact numerical parity with `S2`**.
-- **Nuanced Syntax Discovery:** Medical knowledge (`PubMedQA`, `SOAP`, `Content F1`) stayed intact or improved, while strict `{}` JSON formatting dropped to `0%`—proving JSON code syntax shares formal-delimiter circuits with Python/SQL even when clinical knowledge is completely preserved.
+- **Minimal-Touch Surgery (`S5` `1%` Sign-Flip):** Inverting just **`1,720` (`1.0%`)** zero-Healthcare coding neurons wiped out Python (`0.0%`) and SQL (`0.0%` Exec, `24.2%` F1) while `96.3%` of its Healthcare composite delta (`-12.03` of `-12.48 pp`) came strictly from `HC JSON`—non-JSON clinical tasks changed by only **`-0.45 pp`** net (note `HC PPL` rises to `45.92`, so prefer `S4` [`10.42`] for maximum fluency).
+- **Python-Only Separability (`S7a/b/c`) & Attention Warning (`S6`):** Guarding `healthcare__T2_extraction` neurons spared SQL (`75%–94%` Exec) while still crushing Python (`0%–12.5%`), proving Python algorithms separate from both Healthcare and SQL, whereas SQL shares formal-schema circuits with JSON. Conversely, zeroing 32 attention heads (`S6`) collapsed all prose (`SOAP 0%`, `Finance 0%`), proving domain surgery belongs strictly in MLP SwiGLU layers.
 
 ---
 
@@ -68,7 +79,7 @@ weight-scalpel/
 │   └── manifests/                         # Zero-leakage manifests (tracked)
 ├── docs/
 │   ├── PROJECT_SPEC.md                    # Master research vision across experiments
-│   ├── MAPPING_HISTORY.md                 # Append-only timestamped audit log (MH-001 -> MH-016)
+│   ├── MAPPING_HISTORY.md                 # Append-only timestamped audit log (MH-001 -> MH-020)
 │   └── experiments/
 │       ├── exp01_activation_probing/      # Case study design, DOCX white paper, 16:9 PDF, 300-DPI figures
 │       └── exp02_domain_pruning/          # Experiment 02 pruning design & taxonomy
@@ -85,11 +96,12 @@ weight-scalpel/
 │       ├── prepare_benchmarks.py
 │       ├── run_baseline.py
 │       ├── run_pruning_sweep.py
+│       ├── run_full_experiment.py
 │       └── build_pruning_report.py
 ├── src/weight_scalpel/
 │   ├── common/                            # Shared config, device, logging, Qwen3 loader
 │   ├── exp01_activation_probing/          # Probing hooks, ANOVA, Soft Atlas, dashboard, DOCX/PDF builders
-│   └── exp02_domain_pruning/              # Disjoint benchmarks, sandboxed metrics, S1-S6 + C1-C2, Pareto HTML
+│   └── exp02_domain_pruning/              # Disjoint benchmarks, sandboxed metrics, S1-S7 + C1-C2, 5-tab HTML
 ├── results/
 │   ├── exp01_activation_probing/          # Exp 01 dashboard HTML, JSON, MD report (+ local parquet/npz)
 │   └── exp02_domain_pruning/              # Exp 02 baseline JSON, Tier 1 CSV/JSON, Tier 2 JSON, Pareto HTML, MD report
@@ -117,7 +129,7 @@ uv run python experiments/exp01_activation_probing/build_presentation.py
 uv run python experiments/exp02_domain_pruning/prepare_benchmarks.py
 uv run python experiments/exp02_domain_pruning/run_baseline.py --batch-size 4 --max-gen-per-suite 16
 uv run python experiments/exp02_domain_pruning/run_pruning_sweep.py --tier1-only --tier1-batch-size 4 --tier1-ppl-per-domain 8 --tier1-pubmedqa 24
-uv run python experiments/exp02_domain_pruning/run_pruning_sweep.py --skip-tier1 --tier2-batch-size 4 --max-gen-per-suite 16 --finalist-ids S4_wanda_sp15,S2_zero_sp05,C1_random_sp05 --s3-sparsity 0.05
+uv run python experiments/exp02_domain_pruning/run_full_experiment.py --mode full-strategies --batch-size 4 --physical-sparsity 0.05
 uv run python experiments/exp02_domain_pruning/build_pruning_report.py
 
 # 4. Run full automated verification suite
