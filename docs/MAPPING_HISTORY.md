@@ -500,3 +500,19 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Extended [`tests/test_exp03_weight_space_programming.py`](../tests/test_exp03_weight_space_programming.py) to verify all Experiment 03 output artifacts, verified `ruff` + `pytest`, and pushed to `origin/main`.
 
 ---
+
+### [MH-025] Formal Academic Publication Theme & Complete Baseline-vs-WSP Comparison Dashboards (Exp 02 + Exp 03)
+
+- **Timestamp:** `2026-12-14 15:56 IST (+05:30)`
+- **Change Type:** `Academic UI/UX Redesign + Comprehensive Comparison Tables (Exp 02 & Exp 03)`
+- **Status:** `Completed`
+
+#### User Request Captured
+- Update the dashboard with all direct **Untouched Baseline `Qwen3-1.7B` vs. Exp 02 `S4` vs. Exp 03 WSP (`prog_v02`, `prog_v04`, `prog_v06`)** comparisons (absolute `pp` + relative `%` deltas across all Healthcare clinical classes, Python `pass@1`, SQLite Exec/F1, Coding Refusal, Finance, and Perplexity).
+- Replace the dark neon aesthetic with a **formal, restrained Academic Publication theme** (paper-white canvas, serif typography, booktabs-style tables, and muted publication-grade chart palettes suitable for IEEE/NeurIPS companions and executive/academic review).
+
+#### Mapping to Project Artifacts
+- Redesigned [`src/weight_scalpel/exp03_weight_space_programming/dashboard.py`](../src/weight_scalpel/exp03_weight_space_programming/dashboard.py) & rebuilt [`results/exp03_weight_space_programming/wsp_dashboard.html`](../results/exp03_weight_space_programming/wsp_dashboard.html) (4 academic tabs including full Baseline-vs-WSP comparison table with `pp` & relative `%` deltas, Healthcare Clinical Task Breakdown, Tier 1 Subspace Sweep, 3-Way Output Diffs, and Antigravity Weight-Surgeon Audit Log).
+- Restyled [`src/weight_scalpel/exp02_domain_pruning/dashboard.py`](../src/weight_scalpel/exp02_domain_pruning/dashboard.py) & rebuilt [`results/exp02_domain_pruning/pruning_dashboard.html`](../results/exp02_domain_pruning/pruning_dashboard.html) in the exact same cohesive Academic Publication theme.
+
+---
