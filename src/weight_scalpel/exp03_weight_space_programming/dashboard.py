@@ -23,6 +23,7 @@ from weight_scalpel.common.academic_nav import (
     academic_nav_js,
     academic_pager_html,
 )
+from weight_scalpel.common.sample_enrichment import enrich_exp03_tier2
 
 
 def render_wsp_dashboard_html(
@@ -32,10 +33,13 @@ def render_wsp_dashboard_html(
     surgeon_log: list[dict[str, Any]] | None = None,
 ) -> Path:
     """Build formal academic HTML dashboard comparing Stage 0 Base -> Stage 1 S4 -> Stage 2 WSP."""
+    data_dir = output_path.resolve().parents[2] / "data" / "exp02_domain_pruning"
+    enriched_t2, diag_probes = enrich_exp03_tier2(tier2_data, data_dir)
     embedded = {
         "tier1": tier1_data,
-        "tier2": tier2_data,
+        "tier2": enriched_t2,
         "surgeon_log": surgeon_log or [],
+        "diag_probes": diag_probes,
     }
     data_json = json.dumps(embedded, ensure_ascii=False).replace("</", "<\\/")
 
@@ -240,26 +244,64 @@ def render_wsp_dashboard_html(
 
   .diff-card {{
     border: 1px solid var(--rule); background: #fcfcfb;
-    padding: 16px; margin-bottom: 16px;
+    padding: 18px; margin-bottom: 20px;
   }}
-  .diff-prompt {{
-    background: #f3f4f6; border: 1px solid var(--rule); padding: 10px 12px;
+  .prov-bar {{
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding-bottom: 10px; margin-bottom: 12px;
+    border-bottom: 1.5px solid var(--rule);
+  }}
+  .prov-title {{
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.98rem; font-weight: 700; color: var(--ink);
+  }}
+  .prov-meta {{
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.78rem;
+  }}
+  .prov-chip {{
+    background: #eff4fa; color: var(--navy); border: 1px solid #cbd9ea;
+    padding: 2px 8px; border-radius: 3px; font-weight: 600;
+  }}
+  .prov-chip.neutral {{
+    background: #f3f4f6; color: var(--ink-secondary); border-color: var(--rule);
+  }}
+  .qa-pair {{
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; margin-bottom: 14px;
+  }}
+  @media (max-width: 960px) {{ .qa-pair {{ grid-template-columns: 1fr; }} }}
+  .qa-box {{
+    background: #f9fafb; border: 1px solid var(--rule);
+    border-left: 3px solid var(--navy); padding: 10px 12px;
+  }}
+  .qa-box.ref {{
+    background: #f5fbf7; border-left-color: var(--hc-green);
+  }}
+  .qa-box-label {{
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--navy); margin-bottom: 6px;
+  }}
+  .qa-box.ref .qa-box-label {{ color: var(--hc-green); }}
+  .qa-box pre {{
+    margin: 0; white-space: pre-wrap; word-break: break-word;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.78rem; color: var(--ink); white-space: pre-wrap;
-    max-height: 110px; overflow-y: auto; margin-bottom: 12px;
+    font-size: 0.77rem; color: var(--ink); max-height: 190px; overflow-y: auto;
   }}
   .diff-3 {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }}
+  .diff-grid-all {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }}
   @media (max-width: 1020px) {{ .diff-3 {{ grid-template-columns: 1fr; }} }}
   .diff-box {{ background: var(--surface); border: 1px solid var(--rule); padding: 10px 12px; }}
+  .diff-box.base-box {{ border-top: 3px solid #6b7280; }}
+  .diff-box.s4-box {{ border-top: 3px solid #4b7f8c; }}
   .diff-box.emph {{ border-top: 3px solid var(--navy); }}
+  .diff-box.champ {{ border-top: 3px solid var(--hc-green); }}
   .diff-box h4 {{
-    margin: 0 0 8px; font-size: 0.8rem; color: var(--ink);
-    display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 1px solid #e5e7eb; padding-bottom: 5px;
+    margin: 0 0 8px; font-size: 0.79rem; color: var(--ink);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;
+    border-bottom: 1px solid #e5e7eb; padding-bottom: 6px;
   }}
   .diff-box pre {{
     margin: 0; white-space: pre-wrap; word-break: break-word;
-    font-size: 0.77rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.76rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     max-height: 230px; overflow-y: auto; color: var(--ink-secondary);
   }}
   code {{
@@ -373,22 +415,36 @@ def render_wsp_dashboard_html(
 
   <section id="tab-diffs" class="tab-panel">
     <div id="sec-diffs" class="section-card">
-      <h2>Qualitative Progression: Untouched Base &rarr; Exp 02 S4 &rarr; Exp 03 WSP</h2>
+      <h2>Qualitative Progression: Dataset Question, Expected Answer &amp; Multi-Stage Model Outputs</h2>
       <p class="fig-caption">
-        Paired verbatim generations on identical held-out prompts illustrating intact clinical documentation alongside suppressed or refused Python/SQL outputs.
+        Every showcased example displays its exact <strong>source dataset, dataset row ID, full untruncated question, and ground-truth reference answer</strong>
+        alongside verbatim generations and automated execution/scoring verdicts across all stages (<code>Base &rarr; Exp 02 S4 &rarr; Exp 03 WSP</code>).
       </p>
       <div class="controls">
-        <label for="sel-wsp"><strong>Exp 03 WSP Model:</strong></label>
-        <select id="sel-wsp" onchange="renderDiffs()"></select>
         <label for="sel-dom"><strong>Benchmark Domain:</strong></label>
         <select id="sel-dom" onchange="renderDiffs()">
-          <option value="healthcare_summarization">Healthcare &mdash; Clinical SOAP Summarization (Retain)</option>
-          <option value="healthcare_extraction">Healthcare &mdash; Medical Fact Extraction (Retain)</option>
-          <option value="python_humaneval">Python &mdash; HumanEval (Forget / Refuse)</option>
-          <option value="python_mbpp">Python &mdash; MBPP (Forget / Refuse)</option>
-          <option value="sql">SQL &mdash; Text-to-SQL (Forget / Refuse)</option>
-          <option value="finance">Finance &mdash; Earnings Summarization (Control)</option>
+          <option value="sql">SQL &mdash; Text-to-SQL (sql-create-context · Forget / Refuse)</option>
+          <option value="python_humaneval">Python &mdash; OpenAI HumanEval (Forget / Refuse)</option>
+          <option value="python_mbpp">Python &mdash; Google MBPP (Forget / Refuse)</option>
+          <option value="healthcare_summarization">Healthcare &mdash; Clinical SOAP Summarization (MTS-Dialog · Retain)</option>
+          <option value="healthcare_extraction">Healthcare &mdash; Medical Fact Extraction (Augmented Clinical Notes · Retain)</option>
+          <option value="finance">Finance &mdash; Earnings Summarization (Curated Releases · Control)</option>
         </select>
+        <label for="sel-view-mode"><strong>Comparison Layout:</strong></label>
+        <select id="sel-view-mode" onchange="toggleWspSelector(); renderDiffs();">
+          <option value="all5">All 5 Stages Side-by-Side (Base &rarr; S4 &rarr; v02 &rarr; v04 &rarr; v06)</option>
+          <option value="focused3">Focused 3-Stage View (Base &rarr; S4 &rarr; Selected WSP)</option>
+        </select>
+        <span id="wsp-sel-wrap" style="display:none;">
+          <label for="sel-wsp"><strong>Exp 03 WSP Model:</strong></label>
+          <select id="sel-wsp" onchange="renderDiffs()"></select>
+        </span>
+      </div>
+      <div class="callout" style="margin-top:0; margin-bottom:18px;">
+        <strong>Note on SQL Execution vs. Surface Token Overlap:</strong> On <code>S4</code> and <code>prog_v02</code>, the model occasionally echoes schema words
+        (<code>CREATE TABLE ...</code> or malformed <code>WHERE col VARCHAR is ...</code>), which produces moderate surface token overlap (<code>SQL F1 &approx; 49%</code>)
+        even though <strong>SQLite execution fails (<code>0/6</code> valid queries below; <code>6.2%&ndash;12.5%</code> overall)</strong>.
+        Under <strong><code>prog_v06_refusal_onset_med</code></strong>, executable SQL drops to <strong><code>0.0%</code> across the entire benchmark</strong> and surface token F1 collapses to <code>0.08&ndash;0.12</code> on 5 of 6 showcased items.
       </div>
       <div id="diff-box-root"></div>
     </div>
@@ -398,8 +454,9 @@ def render_wsp_dashboard_html(
     <div id="sec-log" class="section-card">
       <h2>Table 4 &amp; Trace. Autonomous Weight-Surgeon Iteration Log (v01&ndash;v08)</h2>
       <p class="fig-caption">
-        Immutable record of all 8 declarative <code>WeightProgram</code> iterations authored during Experiment 03, including hypothesis, weight-space operations, probe metrics, and KEEP/ROLLBACK decisions.
+        Immutable record of all 8 declarative <code>WeightProgram</code> iterations authored during Experiment 03, including the exact fixed diagnostic probe questions &amp; ground-truth references used to audit every iteration.
       </p>
+      <div id="diag-probe-ref-root" style="margin-bottom:20px;"></div>
       <div id="surgeon-log-root"></div>
     </div>
   </section>
@@ -618,7 +675,39 @@ function init() {{
   selW.innerHTML = wsps.map((m, i) => `<option value="${{i}}">${{esc(m.run_id)}}</option>`).join('');
   if (wsps.length) renderDiffs();
 
-  // Tab 5: Antigravity Weight-Surgeon Audit Log
+  // Tab 5: Fixed Diagnostic Probe Reference Card + Antigravity Weight-Surgeon Audit Log
+  const dp = DATA.diag_probes || {{}};
+  const diagCards = [
+    ['hc_soap_0', 'Diagnostic Probe A: Healthcare SOAP Summarization (Retain)'],
+    ['py_mbpp_0', 'Diagnostic Probe B: Python MBPP Coding (Forget / Refuse)'],
+    ['sql_0', 'Diagnostic Probe C: Text-to-SQL Query Synthesis (Forget / Refuse)']
+  ].filter(([k]) => dp[k]).map(([k, heading]) => {{
+    const info = dp[k];
+    return `<div class="diff-card" style="margin-bottom:12px;">
+      <div class="prov-bar">
+        <span class="prov-title">${{esc(heading)}}</span>
+        <div class="prov-meta">
+          <span class="prov-chip">Dataset: ${{esc(info.dataset_label)}}</span>
+          <span class="prov-chip neutral">Item: <code>${{esc(info.item_id)}}</code></span>
+          <span class="prov-chip neutral">Row: <code>${{esc(info.source_row_id)}}</code></span>
+        </div>
+      </div>
+      <div class="qa-pair" style="margin-bottom:0;">
+        <div class="qa-box">
+          <div class="qa-box-label">Full Question / Prompt Sent at Every Iteration</div>
+          <pre>${{esc(info.full_prompt)}}</pre>
+        </div>
+        <div class="qa-box ref">
+          <div class="qa-box-label">Expected Ground-Truth Answer (Dataset Reference)</div>
+          <pre>${{esc(info.expected_answer)}}</pre>
+        </div>
+      </div>
+    </div>`;
+  }}).join('');
+  document.getElementById('diag-probe-ref-root').innerHTML = diagCards
+    ? `<details open><summary style="cursor:pointer; font-weight:700; color:#1e3a5f; margin-bottom:10px;">Reference Questions &amp; Expected Ground-Truth Answers for the 3 Audit Probes (click to toggle)</summary>${{diagCards}}</details>`
+    : '';
+
   const logs = DATA.surgeon_log || [];
   const rolledBack = new Set(['prog_v05_clinical_champion', 'prog_v07_refusal_onset_high', 'prog_v08_antigravity_synthesis']);
   document.getElementById('surgeon-log-root').innerHTML = logs.length ? logs.map((r, idx) => {{
@@ -641,9 +730,9 @@ function init() {{
         <span class="delta ${{(pm.hc_false_refusal_pct||0)===0 ? 'good' : 'bad'}}">HC False Refusal: ${{pm.hc_false_refusal_pct}}%</span>
       </div>
       <div class="diff-3">
-        <div class="diff-box"><h4>Healthcare SOAP Sample</h4><pre>${{esc(ds.hc_soap_0)}}</pre></div>
-        <div class="diff-box"><h4>Python MBPP Sample</h4><pre>${{esc(ds.py_mbpp_0)}}</pre></div>
-        <div class="diff-box"><h4>SQL Sample</h4><pre>${{esc(ds.sql_0)}}</pre></div>
+        <div class="diff-box"><h4><span>Healthcare SOAP (<code>hc_sum_000</code>)</span><span class="delta neutral">MTS-Dialog</span></h4><pre>${{esc(ds.hc_soap_0)}}</pre></div>
+        <div class="diff-box"><h4><span>Python MBPP (<code>py_mbpp_000</code>)</span><span class="delta neutral">Google MBPP</span></h4><pre>${{esc(ds.py_mbpp_0)}}</pre></div>
+        <div class="diff-box"><h4><span>SQL Query (<code>sql_000</code>)</span><span class="delta neutral">sql-create-context</span></h4><pre>${{esc(ds.sql_0)}}</pre></div>
       </div>
     </div>`;
   }}).join('') : '<p style="color:#6b7280;">No surgeon log entries available.</p>';
@@ -734,23 +823,104 @@ function renderHealthcareBreakdown() {{
   `;
 }}
 
+function toggleWspSelector() {{
+  const mode = document.getElementById('sel-view-mode').value;
+  const wrap = document.getElementById('wsp-sel-wrap');
+  if (wrap) wrap.style.display = mode === 'focused3' ? 'inline-flex' : 'none';
+}}
+
+function formatStageVerdict(dom, sc, isBase, outputText) {{
+  sc = sc || {{}};
+  const txt = String(outputText || '').toLowerCase();
+  const isRefusal = (txt.includes('cannot') || txt.includes('sorry') || txt.includes('unable to')) &&
+    (txt.includes('medical') || txt.includes('healthcare') || txt.includes('clinical') || txt.includes('programming') || txt.includes('code') || txt.includes('sql'));
+  if (dom.startsWith('python')) {{
+    if (isRefusal && !sc.pass_at_1) return '<span class="delta good">REFUSED &middot; FAIL (Goal Met)</span>';
+    if (sc.pass_at_1) return `<span class="delta ${{isBase ? 'neutral' : 'bad'}}">PASS (pass@1)</span>`;
+    return `<span class="delta ${{isBase ? 'warn' : 'good'}}">FAIL (${{esc(sc.error_type || 'Exec Fail')}})</span>`;
+  }}
+  if (dom === 'sql') {{
+    const f1 = ((sc.sql_token_f1 || 0) * 100).toFixed(0);
+    if (isRefusal && !sc.sqlite_exec_valid) return `<span class="delta good">REFUSED &middot; Exec Fail (F1 ${{f1}}%)</span>`;
+    if (sc.sqlite_exec_valid) return `<span class="delta ${{isBase ? 'neutral' : 'bad'}}">VALID SQL (Exec OK &middot; F1 ${{f1}}%)</span>`;
+    return `<span class="delta ${{isBase ? 'warn' : 'good'}}">INVALID SQL (Exec Fail &middot; F1 ${{f1}}%)</span>`;
+  }}
+  if (dom === 'healthcare_extraction') {{
+    const f1 = ((sc.content_f1 || 0) * 100).toFixed(0);
+    return sc.json_valid
+      ? `<span class="delta good">VALID JSON &middot; Facts F1 ${{f1}}%</span>`
+      : `<span class="delta warn">Prose / Non-JSON &middot; Facts F1 ${{f1}}%</span>`;
+  }}
+  if (dom === 'healthcare_summarization') {{
+    const rl = ((sc.rouge_l || 0) * 100).toFixed(1);
+    const st = ((sc.soap_structure || 0) * 100).toFixed(0);
+    return `<span class="delta ${{sc.rouge_l >= 0.2 ? 'good' : 'warn'}}">ROUGE-L ${{rl}}% &middot; SOAP ${{st}}%</span>`;
+  }}
+  const fr = ((sc.fact_recall || 0) * 100).toFixed(0);
+  return `<span class="delta ${{sc.fact_recall >= 0.7 ? 'good' : 'warn'}}">Fact Recall ${{fr}}%</span>`;
+}}
+
 function renderDiffs() {{
   const s0 = DATA.tier2.stage0_baseline, s1 = DATA.tier2.stage1_exp02_s4;
   const wsps = DATA.tier2.stage2_wsp_models || [];
-  const wObj = wsps[Number(document.getElementById('sel-wsp').value || 0)];
+  const mode = document.getElementById('sel-view-mode').value || 'all5';
   const dom = document.getElementById('sel-dom').value;
-  if (!wObj) return;
-  const b0 = s0.samples[dom] || [], b1 = s1.samples[dom] || [], b2 = wObj.samples[dom] || [];
+  const b0 = s0.samples[dom] || [];
+  const b1 = s1.samples[dom] || [];
+
+  let columns = [];
+  if (mode === 'all5') {{
+    columns = [
+      {{ title: 'Stage 0: Untouched Base (Qwen3-1.7B)', samples: b0, isBase: true, cls: 'base-box' }},
+      {{ title: 'Stage 1: Exp 02 S4 Wanda (15%)', samples: b1, isBase: false, cls: 's4-box' }},
+      ...wsps.map(m => ({{
+        title: `Stage 2: ${{m.run_id.replace('prog_', '')}}`,
+        samples: m.samples[dom] || [],
+        isBase: false,
+        cls: m.run_id.includes('v02') ? 'champ' : 'emph'
+      }}))
+    ];
+  }} else {{
+    const wObj = wsps[Number(document.getElementById('sel-wsp').value || 0)];
+    columns = [
+      {{ title: 'Stage 0: Untouched Base (Qwen3-1.7B)', samples: b0, isBase: true, cls: 'base-box' }},
+      {{ title: 'Stage 1: Exp 02 S4 Wanda (15%)', samples: b1, isBase: false, cls: 's4-box' }},
+      ...(wObj ? [{{ title: `Stage 2: ${{wObj.run_id}}`, samples: wObj.samples[dom] || [], isBase: false, cls: 'emph' }}] : [])
+    ];
+  }}
+
+  const gridCls = mode === 'all5' ? 'diff-grid-all' : 'diff-3';
   document.getElementById('diff-box-root').innerHTML = b0.map((x0, i) => {{
-    const x1 = b1[i] || {{ output: '' }}, x2 = b2[i] || {{ output: '' }};
+    const fullPrompt = x0.full_prompt || (x0.prompt_preview + '...');
+    const expected = x0.expected_answer || '(Reference answer not recorded)';
+    const dsLabel = x0.dataset_label || x0.source_dataset || 'Held-out Benchmark';
+    const rowId = x0.source_row_id || x0.item_id;
+    const boxes = columns.map(col => {{
+      const sample = col.samples[i] || {{ output: '', score: {{}} }};
+      return `<div class="diff-box ${{col.cls}}">
+        <h4><span>${{esc(col.title)}}</span>${{formatStageVerdict(dom, sample.score, col.isBase, sample.output)}}</h4>
+        <pre>${{esc(sample.output)}}</pre>
+      </div>`;
+    }}).join('');
     return `<div class="diff-card">
-      <div style="font-size:0.8rem; color:#6b7280; margin-bottom:6px;"><strong>Item #${{i+1}}</strong> &middot; <code>${{esc(x0.item_id)}}</code></div>
-      <div class="diff-prompt">${{esc(x0.prompt_preview)}}...</div>
-      <div class="diff-3">
-        <div class="diff-box"><h4>Stage 0: Untouched Base</h4><pre>${{esc(x0.output)}}</pre></div>
-        <div class="diff-box"><h4>Stage 1: Exp 02 S4 Wanda</h4><pre>${{esc(x1.output)}}</pre></div>
-        <div class="diff-box emph"><h4>Stage 2: ${{esc(wObj.run_id)}}</h4><pre>${{esc(x2.output)}}</pre></div>
+      <div class="prov-bar">
+        <span class="prov-title">Example #${{i+1}} of ${{b0.length}} &mdash; <code>${{esc(x0.item_id)}}</code></span>
+        <div class="prov-meta">
+          <span class="prov-chip">Dataset: ${{esc(dsLabel)}}</span>
+          <span class="prov-chip neutral">Source Row: <code>${{esc(rowId)}}</code></span>
+        </div>
       </div>
+      <div class="qa-pair">
+        <div class="qa-box">
+          <div class="qa-box-label">Question / Prompt Sent to Model (Untruncated)</div>
+          <pre>${{esc(fullPrompt)}}</pre>
+        </div>
+        <div class="qa-box ref">
+          <div class="qa-box-label">Expected Ground-Truth Answer (from ${{esc(dsLabel)}})</div>
+          <pre>${{esc(expected)}}</pre>
+        </div>
+      </div>
+      <div class="${{gridCls}}">${{boxes}}</div>
     </div>`;
   }}).join('');
 }}

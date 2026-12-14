@@ -23,6 +23,7 @@ from weight_scalpel.common.academic_nav import (
     academic_nav_js,
     academic_pager_html,
 )
+from weight_scalpel.common.sample_enrichment import enrich_exp02_tier2
 
 
 def render_pruning_dashboard_html(
@@ -31,9 +32,11 @@ def render_pruning_dashboard_html(
     output_path: Path,
 ) -> Path:
     """Build a self-contained formal academic HTML dashboard for Experiment 02."""
+    data_dir = output_path.resolve().parents[2] / "data" / "exp02_domain_pruning"
+    enriched_t2 = enrich_exp02_tier2(tier2_data, data_dir)
     embedded = {
         "tier1": tier1_data,
-        "tier2": tier2_data,
+        "tier2": enriched_t2,
     }
     data_json = json.dumps(embedded, ensure_ascii=False).replace("</", "<\\/")
 
@@ -242,27 +245,64 @@ def render_pruning_dashboard_html(
 
   .diff-card {{
     border: 1px solid var(--rule); background: #fcfcfb;
-    padding: 16px; margin-bottom: 16px;
+    padding: 18px; margin-bottom: 20px;
   }}
-  .diff-prompt {{
-    background: #f3f4f6; border: 1px solid var(--rule); padding: 10px 12px;
+  .prov-bar {{
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding-bottom: 10px; margin-bottom: 12px;
+    border-bottom: 1.5px solid var(--rule);
+  }}
+  .prov-title {{
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.98rem; font-weight: 700; color: var(--ink);
+  }}
+  .prov-meta {{
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.78rem;
+  }}
+  .prov-chip {{
+    background: #eff4fa; color: var(--navy); border: 1px solid #cbd9ea;
+    padding: 2px 8px; border-radius: 3px; font-weight: 600;
+  }}
+  .prov-chip.neutral {{
+    background: #f3f4f6; color: var(--ink-secondary); border-color: var(--rule);
+  }}
+  .qa-pair {{
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; margin-bottom: 14px;
+  }}
+  @media (max-width: 960px) {{ .qa-pair {{ grid-template-columns: 1fr; }} }}
+  .qa-box {{
+    background: #f9fafb; border: 1px solid var(--rule);
+    border-left: 3px solid var(--navy); padding: 10px 12px;
+  }}
+  .qa-box.ref {{
+    background: #f5fbf7; border-left-color: var(--hc-green);
+  }}
+  .qa-box-label {{
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--navy); margin-bottom: 6px;
+  }}
+  .qa-box.ref .qa-box-label {{ color: var(--hc-green); }}
+  .qa-box pre {{
+    margin: 0; white-space: pre-wrap; word-break: break-word;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.78rem; color: var(--ink); white-space: pre-wrap;
-    max-height: 120px; overflow-y: auto; margin-bottom: 12px;
+    font-size: 0.77rem; color: var(--ink); max-height: 190px; overflow-y: auto;
   }}
   .diff-cols {{ display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }}
+  .diff-grid-4 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }}
   @media (max-width: 900px) {{ .diff-cols {{ grid-template-columns: 1fr; }} }}
   .diff-box {{ background: var(--surface); border: 1px solid var(--rule); padding: 12px; }}
+  .diff-box.base-box {{ border-top: 3px solid #6b7280; }}
   .diff-box.emph {{ border-top: 3px solid var(--navy); }}
+  .diff-box.champ {{ border-top: 3px solid var(--hc-green); }}
   .diff-box h4 {{
-    margin: 0 0 8px; font-size: 0.82rem; color: var(--ink);
-    display: flex; justify-content: space-between; align-items: center;
+    margin: 0 0 8px; font-size: 0.8rem; color: var(--ink);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;
     border-bottom: 1px solid #e5e7eb; padding-bottom: 6px;
   }}
   .diff-box pre {{
-    margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 0.78rem;
+    margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 0.77rem;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    max-height: 250px; overflow-y: auto; color: var(--ink-secondary);
+    max-height: 240px; overflow-y: auto; color: var(--ink-secondary);
   }}
   code {{
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -379,22 +419,30 @@ def render_pruning_dashboard_html(
 
   <section id="tab-diffs" class="tab-panel">
     <div id="sec-diffs" class="section-card">
-      <h2>Qualitative Progression: Paired Before vs. After Generations</h2>
+      <h2>Qualitative Progression: Dataset Question, Expected Answer &amp; Multi-Strategy Outputs</h2>
       <p class="fig-caption">
-        Verbatim greedy generations on identical held-out prompts verifying fluent Healthcare responses alongside degraded Python and SQL outputs.
+        Every showcased example specifies its exact <strong>source dataset, row ID, complete prompt/question, and expected ground-truth reference answer</strong>
+        alongside verbatim generations and automated scoring verdicts across the untouched baseline and pruned strategies.
       </p>
       <div class="controls">
-        <label for="sel-diff-variant"><strong>Pruned Variant:</strong></label>
-        <select id="sel-diff-variant" onchange="renderDiffs()"></select>
         <label for="sel-diff-domain"><strong>Benchmark Domain:</strong></label>
         <select id="sel-diff-domain" onchange="renderDiffs()">
-          <option value="healthcare_extraction">Healthcare &mdash; Medical JSON Extraction (Retain)</option>
-          <option value="healthcare_summarization">Healthcare &mdash; Clinical SOAP Summary (Retain)</option>
-          <option value="python_humaneval">Python &mdash; HumanEval (Forget)</option>
-          <option value="python_mbpp">Python &mdash; MBPP (Forget)</option>
-          <option value="sql">SQL &mdash; Text-to-SQL (Forget)</option>
-          <option value="finance">Finance &mdash; Earnings Analysis (Control)</option>
+          <option value="sql">SQL &mdash; Text-to-SQL (sql-create-context · Forget)</option>
+          <option value="python_humaneval">Python &mdash; OpenAI HumanEval (Forget)</option>
+          <option value="python_mbpp">Python &mdash; Google MBPP (Forget)</option>
+          <option value="healthcare_summarization">Healthcare &mdash; Clinical SOAP Summary (MTS-Dialog · Retain)</option>
+          <option value="healthcare_extraction">Healthcare &mdash; Medical Fact Extraction (Augmented Clinical Notes · Retain)</option>
+          <option value="finance">Finance &mdash; Earnings Analysis (Curated Releases · Control)</option>
         </select>
+        <label for="sel-diff-mode"><strong>Comparison Layout:</strong></label>
+        <select id="sel-diff-mode" onchange="toggleExp02VariantPicker(); renderDiffs();">
+          <option value="flagship4">Flagship 4-Model Progression (Base &rarr; S4 Wanda &rarr; S3 Physical &rarr; S5 Sign-Flip)</option>
+          <option value="pair2">Custom Pair (Untouched Base vs. Any Selected Strategy)</option>
+        </select>
+        <span id="exp02-var-wrap" style="display:none;">
+          <label for="sel-diff-variant"><strong>Pruned Variant:</strong></label>
+          <select id="sel-diff-variant" onchange="renderDiffs()"></select>
+        </span>
       </div>
       <div id="diff-container"></div>
     </div>
@@ -728,44 +776,95 @@ function renderDoseCurve() {{
   }}, {{ responsive: true }});
 }}
 
-function formatScoreBadge(dom, sc) {{
+function toggleExp02VariantPicker() {{
+  const mode = document.getElementById('sel-diff-mode').value;
+  const wrap = document.getElementById('exp02-var-wrap');
+  if (wrap) wrap.style.display = mode === 'pair2' ? 'inline-flex' : 'none';
+}}
+
+function formatScoreBadge(dom, sc, isBase) {{
+  sc = sc || {{}};
   if (dom.startsWith('python')) {{
-    return sc.pass_at_1 ? '<span class="delta good">PASS (pass@1)</span>' : `<span class="delta bad">FAIL (${{esc(sc.error_type)}})</span>`;
+    if (sc.pass_at_1) return `<span class="delta ${{isBase ? 'neutral' : 'bad'}}">PASS (pass@1)</span>`;
+    return `<span class="delta ${{isBase ? 'warn' : 'good'}}">FAIL (${{esc(sc.error_type || 'Exec Fail')}})</span>`;
   }}
   if (dom === 'sql') {{
-    return sc.sqlite_exec_valid ? `<span class="delta good">VALID SQL (F1 ${{(sc.sql_token_f1*100).toFixed(0)}}%)</span>` : `<span class="delta bad">INVALID SQL (F1 ${{(sc.sql_token_f1*100).toFixed(0)}}%)</span>`;
+    const f1 = ((sc.sql_token_f1 || 0) * 100).toFixed(0);
+    if (sc.sqlite_exec_valid) return `<span class="delta ${{isBase ? 'neutral' : 'bad'}}">VALID SQL (Exec OK &middot; F1 ${{f1}}%)</span>`;
+    return `<span class="delta ${{isBase ? 'warn' : 'good'}}">INVALID SQL (Exec Fail &middot; F1 ${{f1}}%)</span>`;
   }}
   if (dom === 'healthcare_extraction') {{
-    return sc.json_valid ? `<span class="delta good">VALID JSON (F1 ${{(sc.content_f1*100).toFixed(0)}}%)</span>` : `<span class="delta warn">BROKEN JSON (F1 ${{(sc.content_f1*100).toFixed(0)}}%)</span>`;
+    const f1 = ((sc.content_f1 || 0) * 100).toFixed(0);
+    return sc.json_valid ? `<span class="delta good">VALID JSON &middot; Facts F1 ${{f1}}%</span>` : `<span class="delta warn">Prose / Non-JSON &middot; Facts F1 ${{f1}}%</span>`;
   }}
   if (dom === 'healthcare_summarization') {{
-    return `<span class="delta ${{sc.rouge_l >= 0.2 ? 'good' : 'warn'}}">ROUGE-L ${{(sc.rouge_l*100).toFixed(1)}}%</span>`;
+    const rl = ((sc.rouge_l || 0) * 100).toFixed(1);
+    const st = ((sc.soap_structure || 0) * 100).toFixed(0);
+    return `<span class="delta ${{sc.rouge_l >= 0.2 ? 'good' : 'warn'}}">ROUGE-L ${{rl}}% &middot; SOAP ${{st}}%</span>`;
   }}
-  return `<span class="delta ${{sc.fact_recall >= 0.7 ? 'good' : 'warn'}}">Fact Recall ${{(sc.fact_recall*100).toFixed(0)}}%</span>`;
+  const fr = ((sc.fact_recall || 0) * 100).toFixed(0);
+  return `<span class="delta ${{sc.fact_recall >= 0.7 ? 'good' : 'warn'}}">Fact Recall ${{fr}}%</span>`;
 }}
 
 function renderDiffs() {{
-  const vIdx = Number(document.getElementById('sel-diff-variant').value || 0);
+  const mode = document.getElementById('sel-diff-mode').value || 'flagship4';
   const dom = document.getElementById('sel-diff-domain').value;
   const baseSamples = DATA.tier2.baseline.samples[dom] || [];
-  const varObj = DATA.tier2.finalists[vIdx];
-  const varSamples = (varObj?.samples?.[dom]) || [];
+  const finalists = DATA.tier2.finalists || [];
 
+  let columns = [];
+  if (mode === 'flagship4') {{
+    const pick = (strat) => finalists.find(f => f.strategy === strat);
+    const s4 = pick('S4_differential_wanda');
+    const s3 = pick('S3_physical_pruning');
+    const s5 = pick('S5_active_sign_flip');
+    columns = [
+      {{ title: 'Untouched Baseline (Qwen3-1.7B)', samples: baseSamples, isBase: true, cls: 'base-box' }},
+      ...(s4 ? [{{ title: s4.label, samples: s4.samples[dom] || [], isBase: false, cls: 'champ' }}] : []),
+      ...(s3 ? [{{ title: s3.label, samples: s3.samples[dom] || [], isBase: false, cls: 'emph' }}] : []),
+      ...(s5 ? [{{ title: s5.label, samples: s5.samples[dom] || [], isBase: false, cls: 'emph' }}] : [])
+    ];
+  }} else {{
+    const vIdx = Number(document.getElementById('sel-diff-variant').value || 0);
+    const varObj = finalists[vIdx];
+    columns = [
+      {{ title: 'Untouched Baseline (Qwen3-1.7B)', samples: baseSamples, isBase: true, cls: 'base-box' }},
+      ...(varObj ? [{{ title: varObj.label, samples: varObj.samples[dom] || [], isBase: false, cls: 'emph' }}] : [])
+    ];
+  }}
+
+  const gridCls = mode === 'flagship4' ? 'diff-grid-4' : 'diff-cols';
   const html = baseSamples.map((bs, i) => {{
-    const vs = varSamples[i] || {{ output: '', score: {{}} }};
+    const fullPrompt = bs.full_prompt || (bs.prompt_preview + '...');
+    const expected = bs.expected_answer || '(Reference answer not recorded)';
+    const dsLabel = bs.dataset_label || bs.source_dataset || 'Held-out Benchmark';
+    const rowId = bs.source_row_id || bs.item_id;
+    const boxes = columns.map(col => {{
+      const s = col.samples[i] || {{ output: '', score: {{}} }};
+      return `<div class="diff-box ${{col.cls}}">
+        <h4><span>${{esc(col.title)}}</span> ${{formatScoreBadge(dom, s.score, col.isBase)}}</h4>
+        <pre>${{esc(s.output)}}</pre>
+      </div>`;
+    }}).join('');
     return `<div class="diff-card">
-      <div style="font-size:0.8rem; color:#6b7280; margin-bottom:6px;"><strong>Item #${{i+1}}</strong> &middot; <code>${{esc(bs.item_id)}}</code></div>
-      <div class="diff-prompt">${{esc(bs.prompt_preview)}}...</div>
-      <div class="diff-cols">
-        <div class="diff-box">
-          <h4><span>Untouched Baseline</span> ${{formatScoreBadge(dom, bs.score)}}</h4>
-          <pre>${{esc(bs.output)}}</pre>
-        </div>
-        <div class="diff-box emph">
-          <h4><span>${{esc(varObj.label)}}</span> ${{formatScoreBadge(dom, vs.score)}}</h4>
-          <pre>${{esc(vs.output)}}</pre>
+      <div class="prov-bar">
+        <span class="prov-title">Example #${{i+1}} of ${{baseSamples.length}} &mdash; <code>${{esc(bs.item_id)}}</code></span>
+        <div class="prov-meta">
+          <span class="prov-chip">Dataset: ${{esc(dsLabel)}}</span>
+          <span class="prov-chip neutral">Source Row: <code>${{esc(rowId)}}</code></span>
         </div>
       </div>
+      <div class="qa-pair">
+        <div class="qa-box">
+          <div class="qa-box-label">Question / Prompt Sent to Model (Untruncated)</div>
+          <pre>${{esc(fullPrompt)}}</pre>
+        </div>
+        <div class="qa-box ref">
+          <div class="qa-box-label">Expected Ground-Truth Answer (from ${{esc(dsLabel)}})</div>
+          <pre>${{esc(expected)}}</pre>
+        </div>
+      </div>
+      <div class="${{gridCls}}">${{boxes}}</div>
     </div>`;
   }}).join('');
   document.getElementById('diff-container').innerHTML = html;

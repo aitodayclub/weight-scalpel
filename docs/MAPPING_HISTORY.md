@@ -534,3 +534,24 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Integrated into [`src/weight_scalpel/exp03_weight_space_programming/dashboard.py`](../src/weight_scalpel/exp03_weight_space_programming/dashboard.py) and [`src/weight_scalpel/exp02_domain_pruning/dashboard.py`](../src/weight_scalpel/exp02_domain_pruning/dashboard.py), and regenerated both HTML dashboards.
 
 ---
+
+### [MH-027] Full Dataset Provenance, Expected Ground-Truth Answers & Multi-Stage Side-by-Side Outputs Across All Three Dashboards (Exp 01, Exp 02 & Exp 03)
+
+- **Timestamp:** `2026-12-14 16:13 IST (+05:30)`
+- **Change Type:** `Qualitative Transparency + Full-Suite Academic Dashboard Unification (Exp 01, Exp 02 & Exp 03)`
+- **Status:** `Completed`
+
+#### User Request Captured
+- Update **all dashboards across the entire repository** (Weight-Space Programming Exp 03, Selective Pruning Exp 02, and Activation Probing Exp 01) so that every showcased example explicitly states:
+  1. The **specific example ID and source dataset** (with exact dataset row ID).
+  2. The **complete question / prompt** sent to the model (never truncated).
+  3. The **expected / ground-truth reference answer from the dataset** (gold SQL, canonical Python solution + tests, gold SOAP note, gold clinical JSON, gold Finance summary).
+  4. **All stage / model outputs side-by-side** (3–5 models at once) with explicit per-output scoring badges (`VALID SQL` vs `INVALID SQL (Exec Fail)`, `PASS` vs `FAIL`, `REFUSED`, `ROUGE-L`, `F1`), making SQL execution collapse vs. superficial token overlap immediately transparent.
+
+#### Mapping to Project Artifacts
+- Created shared dataset hydration module [`src/weight_scalpel/common/sample_enrichment.py`](../src/weight_scalpel/common/sample_enrichment.py).
+- Upgraded [`src/weight_scalpel/exp03_weight_space_programming/dashboard.py`](../src/weight_scalpel/exp03_weight_space_programming/dashboard.py) & rebuilt [`results/exp03_weight_space_programming/wsp_dashboard.html`](../results/exp03_weight_space_programming/wsp_dashboard.html) (5-stage side-by-side comparison `Base → S4 → prog_v02 → prog_v04 → prog_v06` + enriched Tab 5 audit probe references).
+- Upgraded [`src/weight_scalpel/exp02_domain_pruning/dashboard.py`](../src/weight_scalpel/exp02_domain_pruning/dashboard.py) & rebuilt [`results/exp02_domain_pruning/pruning_dashboard.html`](../results/exp02_domain_pruning/pruning_dashboard.html) (4-stage flagship progression `Base → S4 → S3 → S5` + custom pair mode, full question + expected reference).
+- Unified [`src/weight_scalpel/exp01_activation_probing/dashboard.py`](../src/weight_scalpel/exp01_activation_probing/dashboard.py) into the Formal Academic Publication theme with the shared top navbar & hamburger menu + full dataset provenance & expected reference answers for all 15 showcase questions, plus added standalone [`experiments/exp01_activation_probing/build_probing_dashboard.py`](../experiments/exp01_activation_probing/build_probing_dashboard.py).
+
+---
