@@ -41,11 +41,13 @@ class PruningRankings:
     head_dim: int
     # Each ranking is a list of (layer, neuron) pairs sorted highest-priority first
     coding_safe_order: list[tuple[int, int]]
+    coding_json_guarded_order: list[tuple[int, int]]
     coding_zero_hc_order: list[tuple[int, int]]
     shared_skill_order: list[tuple[int, int]]
     coding_attn_heads: list[tuple[int, int]]
     # (num_layers, intermediate_size) float32 Differential Wanda input factor
     wanda_diff_factor: np.ndarray
+    wanda_json_guarded_factor: np.ndarray
     pool_stats: dict[str, Any]
 
 
@@ -107,7 +109,10 @@ def build_pruning_rankings(
         if line.strip()
     ]
     domains = np.array([p["domain"] for p in probes])
+    tasks = np.array([p["task"] for p in probes])
     hc_mask = domains == "healthcare"
+    hc_ext_mask = hc_mask & (tasks == "T2_extraction")
+    hc_sum_mask = hc_mask & (tasks == "T1_summarization")
     code_mask = np.isin(domains, ["python", "sql"])
 
     rms_code = 0.65 * np.sqrt(np.mean(mlp_content[code_mask] ** 2, axis=0)) + 0.35 * np.sqrt(
@@ -116,8 +121,20 @@ def build_pruning_rankings(
     rms_hc = 0.65 * np.sqrt(np.mean(mlp_content[hc_mask] ** 2, axis=0)) + 0.35 * np.sqrt(
         np.mean(mlp_decision[hc_mask] ** 2, axis=0)
     )
+    rms_hc_ext = 0.45 * np.sqrt(np.mean(mlp_content[hc_ext_mask] ** 2, axis=0)) + 0.55 * np.sqrt(
+        np.mean(mlp_decision[hc_ext_mask] ** 2, axis=0)
+    )
+    rms_hc_sum = 0.50 * np.sqrt(np.mean(mlp_content[hc_sum_mask] ** 2, axis=0)) + 0.50 * np.sqrt(
+        np.mean(mlp_decision[hc_sum_mask] ** 2, axis=0)
+    )
+    p95_hc_ext_dec = np.percentile(np.abs(mlp_decision[hc_ext_mask]), 95, axis=0)
+    p95_code_dec = np.percentile(np.abs(mlp_decision[code_mask]), 95, axis=0)
+
     lam = float(sweep_cfg.targeting.wanda_hc_penalty_lambda)
     wanda_diff_factor = np.maximum(0.0, rms_code - lam * rms_hc).astype(np.float32)
+    # S7b strict Healthcare+JSON guard for Differential Wanda
+    rms_hc_strict = np.maximum(rms_hc, np.maximum(1.40 * rms_hc_ext, 1.20 * rms_hc_sum))
+    wanda_json_guarded_factor = np.maximum(0.0, rms_code - lam * rms_hc_strict).astype(np.float32)
 
     layers_arr = df["layer"].to_numpy(dtype=np.int32)
     neurons_arr = df["neuron"].to_numpy(dtype=np.int32)
@@ -159,6 +176,28 @@ def build_pruning_rankings(
     safe_idx = np.argsort(-safe_score)
     coding_safe_order = [(int(layers_arr[i]), int(neurons_arr[i])) for i in safe_idx]
 
+    # 1b. S7 Healthcare-JSON-Guarded Coding Order:
+    # Explicitly shields neurons active during Healthcare JSON Extraction (content + decision)
+    rms_hc_ext_flat = rms_hc_ext[layers_arr, neurons_arr].astype(np.float64)
+    dec_hc_ext_flat = p95_hc_ext_dec[layers_arr, neurons_arr].astype(np.float64)
+    dec_code_flat = p95_code_dec[layers_arr, neurons_arr].astype(np.float64)
+    ext_ratio = rms_code_flat / (rms_hc_ext_flat + 1e-4)
+    dec_ext_ratio = dec_code_flat / (dec_hc_ext_flat + 1e-4)
+    p_task_ext = df["p_task_d_extraction"].to_numpy(dtype=np.float64)
+    json_guard_gate = (
+        hc_gate
+        & (ext_ratio >= 1.50)
+        & (dec_ext_ratio >= 1.40)
+        & (p_task_ext < 0.35)
+    )
+    json_safe_score = np.where(
+        json_guard_gate,
+        100.0 + base_scalpel * np.clip(ext_ratio - 1.0, 0.2, 5.0),
+        np.where(hc_gate, 10.0 + base_scalpel * (1.0 - p_task_ext), -1000.0),
+    )
+    json_safe_idx = np.argsort(-json_safe_score)
+    coding_json_guarded_order = [(int(layers_arr[i]), int(neurons_arr[i])) for i in json_safe_idx]
+
     # 2. Strict Zero-HC + Low-HC-Energy Coding Ranking (for S5 active sign-flip surgery)
     zero_hc_gate = (
         sink_safe
@@ -190,10 +229,13 @@ def build_pruning_rankings(
     a_heads = df_attn["head"].to_numpy(dtype=np.int32)
     coding_attn_heads = [(int(a_layers[i]), int(a_heads[i])) for i in a_idx]
 
-    # Also apply Massive-Activation Guard to Differential Wanda factor
+    # Also apply Massive-Activation Guard to Differential Wanda factors
     sink_safe_2d = np.zeros((num_layers, intermediate_size), dtype=bool)
     sink_safe_2d[layers_arr, neurons_arr] = sink_safe
     wanda_diff_factor = np.where(sink_safe_2d, wanda_diff_factor, 0.0).astype(np.float32)
+    wanda_json_guarded_factor = np.where(sink_safe_2d, wanda_json_guarded_factor, 0.0).astype(
+        np.float32
+    )
 
     pool_stats = {
         "total_mlp_neurons": int(len(df)),
@@ -201,7 +243,9 @@ def build_pruning_rankings(
         "strict_zero_hc_coding_pool": int(np.sum(zero_hc_gate & (fire_code >= 0.10))),
         "strict_zero_hc_total_pool": int(len(coding_zero_hc_order)),
         "safe_hc_le_1pct_pool": int(np.sum(hc_gate & (fire_code >= 0.10))),
+        "json_guarded_coding_pool": int(np.sum(json_guard_gate)),
         "wanda_positive_neurons": int(np.sum(wanda_diff_factor > 0.0)),
+        "wanda_json_guarded_neurons": int(np.sum(wanda_json_guarded_factor > 0.0)),
     }
     logger.info("Prepared pruning rankings: %s", pool_stats)
 
@@ -211,10 +255,12 @@ def build_pruning_rankings(
         num_heads=num_heads,
         head_dim=head_dim,
         coding_safe_order=coding_safe_order,
+        coding_json_guarded_order=coding_json_guarded_order,
         coding_zero_hc_order=coding_zero_hc_order,
         shared_skill_order=shared_skill_order,
         coding_attn_heads=coding_attn_heads,
         wanda_diff_factor=wanda_diff_factor,
+        wanda_json_guarded_factor=wanda_json_guarded_factor,
         pool_stats=pool_stats,
     )
 
@@ -398,6 +444,53 @@ def apply_strategy(
             "layer_distribution": layer_counts,
         }
 
+    if strategy == "S7a_json_guarded_zeroing":
+        chosen = rankings.coding_json_guarded_order[:n_target]
+        by_layer = _group_by_layer(chosen)
+        for l_idx, idxs in by_layer.items():
+            mlp = model.model.layers[l_idx].mlp
+            idx_t = torch.tensor(idxs, device=mlp.down_proj.weight.device)
+            mlp.gate_proj.weight.data[idx_t, :] = 0.0
+            mlp.up_proj.weight.data[idx_t, :] = 0.0
+            mlp.down_proj.weight.data[:, idx_t] = 0.0
+            layer_counts[l_idx] = len(idxs)
+        return {
+            "strategy": strategy,
+            "sparsity": sparsity,
+            "neurons_zeroed": len(chosen),
+            "pct_mlp_neurons": round(100.0 * len(chosen) / total_neurons, 3),
+            "layer_distribution": layer_counts,
+        }
+
+    if strategy == "S7b_json_guarded_wanda":
+        total_conns = 0
+        zeroed_conns = 0
+        for l_idx, layer in enumerate(model.model.layers):
+            w = layer.mlp.down_proj.weight.data
+            diff_vec = torch.from_numpy(rankings.wanda_json_guarded_factor[l_idx]).to(
+                device=w.device, dtype=torch.float32
+            )
+            scores = w.abs().float() * diff_vec.unsqueeze(0)
+            flat_scores = scores.view(-1)
+            k = int(round(flat_scores.numel() * sparsity))
+            positive_count = int((flat_scores > 0.0).sum().item())
+            k_eff = min(k, positive_count)
+            total_conns += flat_scores.numel()
+            if k_eff > 0:
+                top_idx = torch.topk(flat_scores.cpu(), k_eff, largest=True).indices.to(w.device)
+                w_flat = w.view(-1)
+                w_flat[top_idx] = 0.0
+                zeroed_conns += k_eff
+                layer_counts[l_idx] = k_eff
+        return {
+            "strategy": strategy,
+            "sparsity": sparsity,
+            "connections_zeroed": zeroed_conns,
+            "total_down_proj_connections": total_conns,
+            "pct_connections_zeroed": round(100.0 * zeroed_conns / max(total_conns, 1), 3),
+            "layer_distribution": layer_counts,
+        }
+
     raise ValueError(f"Unknown pruning strategy: {strategy}")
 
 
@@ -406,8 +499,9 @@ def apply_physical_structured_pruning(
     model: AutoModelForCausalLM,
     rankings: PruningRankings,
     sparsity: float,
+    json_guarded: bool = False,
 ) -> dict[str, Any]:
-    """Strategy S3: Physically delete targeted coding neurons from every layer's MLP matrices.
+    """Strategy S3 / S7c: Physically delete targeted coding neurons from every layer's MLP.
 
     Replaces gate_proj, up_proj, and down_proj with genuinely smaller nn.Linear modules,
     reducing total model parameters, memory footprint, and FLOPs.
@@ -416,7 +510,8 @@ def apply_physical_structured_pruning(
     params_before = sum(p.numel() for p in model.parameters())
     total_neurons = rankings.num_layers * rankings.intermediate_size
     n_target = max(1, int(round(total_neurons * sparsity)))
-    chosen = rankings.coding_safe_order[:n_target]
+    order = rankings.coding_json_guarded_order if json_guarded else rankings.coding_safe_order
+    chosen = order[:n_target]
     by_layer = _group_by_layer(chosen)
 
     per_layer_widths: dict[int, int] = {}

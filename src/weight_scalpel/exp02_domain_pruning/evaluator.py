@@ -337,6 +337,8 @@ def run_tier2_full_eval(
     batch_size: int = 8,
     save_sample_count: int = 6,
     max_gen_per_suite: int | None = None,
+    max_ppl_per_domain: int = 12,
+    max_pubmedqa: int = 40,
 ) -> dict[str, Any]:
     """Tier 2 full generative + sandboxed code execution evaluation across all 4 domains."""
     bdir = benchmarks_dir or bench_cfg.resolve_path(bench_cfg.paths.benchmarks_dir)
@@ -345,7 +347,14 @@ def run_tier2_full_eval(
     # 1. Tier 1 metrics (4-domain PPL + PubMedQA)
     logger.info("  [Tier 2] 1/7 Tier 1 PPL + PubMedQA...")
     tier1 = run_tier1_fast_eval(
-        model, tokenizer, device, model_cfg, bench_cfg, batch_size=min(batch_size, 4)
+        model,
+        tokenizer,
+        device,
+        model_cfg,
+        bench_cfg,
+        batch_size=min(batch_size, 4),
+        max_ppl_per_domain=max_ppl_per_domain,
+        max_pubmedqa=max_pubmedqa,
     )
     logger.info("  [Tier 2] 1/7 done in %.1fs.", tier1["elapsed_sec"])
 

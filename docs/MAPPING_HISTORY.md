@@ -368,3 +368,38 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Verified zero lint errors (`ruff`) and full test suite (`tests/test_exp01_activation_probing.py` + `tests/test_exp02_domain_pruning.py`).
 
 ---
+
+### [MH-017] Full-Scale Experiment 02 Pruning Run & Healthcare-JSON-Guarded Strategy (`S7`)
+
+- **Timestamp:** `2026-12-14 11:05 IST (+05:30)`
+- **Change Type:** `Strategy Innovation (S7) + Full-Scale Multi-Strategy Evaluation Setup`
+- **Status:** `Completed (All 11 Strategies + Baseline Verified, Dashboard & Report Synced)`
+
+#### User Request Captured
+1. Address the `-13.7 pp` Healthcare composite drop seen on `S2`/`S3` (caused by `HC JSON Valid` dropping `68.8% → 0.0%` while clinical SOAP/PubMedQA/Content F1 remained intact).
+2. Upgrade from the 15-minute fast-track subset to a **full pruning strategy & full-model evaluation setup** covering all strategies (`S1–S7` + `C1–C2`) on the complete held-out benchmark suite (all `410` evaluation items + `210` PPL passages, `0` subsampling).
+
+#### Mapping to Project Artifacts
+- Adding **Strategy `S7` (`S7_json_guarded_zeroing` & `S7_json_guarded_wanda`)** to [`src/weight_scalpel/exp02_domain_pruning/strategies.py`](../src/weight_scalpel/exp02_domain_pruning/strategies.py), using per-cell `healthcare × extraction` RMS energy from Experiment 01's `activation_cache.npz` to shield structured clinical JSON formatting neurons while still suppressing Python & SQL execution.
+- Adding a full-scale resumable runner [`experiments/exp02_domain_pruning/run_full_experiment.py`](../experiments/exp02_domain_pruning/run_full_experiment.py) that runs the complete `620`-item unsampled suite across Baseline + all pruning/weight-surgery strategies (`S1–S7` + `C1–C2`) with per-model checkpointing and `caffeinate -i` support.
+
+---
+
+### [MH-018] Experiment 02 Dashboard UX Upgrade: Vertical Chart Labels & Goal-Aligned Delta Color Coding
+
+- **Timestamp:** `2026-12-14 12:01 IST (+05:30)`
+- **Change Type:** `Interactive Visualization Polish (Experiment 02)`
+- **Status:** `Completed`
+
+#### User Request Captured
+1. Fix overflowing X-axis labels on the multi-model Before-vs-After bar chart by switching labels to strictly **vertical (`-90°`)** with generous margins so all 11+ models fit cleanly inside the box.
+2. Add **goal-aligned semantic delta badges & color coding** to every metric in the Detailed Tier 2 Benchmark Matrix so gains and losses are immediately scannable:
+   - **Healthcare & Finance (Retain/Control):** Retained or improved = **Green**, drop = **Red**.
+   - **Python & SQL (Forget Target):** Performance drop / Perplexity spike = **Green** (desired coding suppression!), preserved coding = **Red**.
+   - Include `HC Content F1` alongside `HC JSON` so clinicians immediately distinguish intact clinical fact recall from strict `{}` JSON formatting.
+
+#### Mapping to Project Artifacts
+- Upgraded [`src/weight_scalpel/exp02_domain_pruning/dashboard.py`](../src/weight_scalpel/exp02_domain_pruning/dashboard.py) (`chart-before-after`, `tbl-tier2`, goal-aligned color legend, and multi-physical-variant Tab 4 support).
+- Regenerated [`results/exp02_domain_pruning/pruning_dashboard.html`](../results/exp02_domain_pruning/pruning_dashboard.html).
+
+---

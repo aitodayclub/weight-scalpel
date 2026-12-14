@@ -28,15 +28,21 @@
 
 ### Experiment 02 — Zero-Retraining Coding Obliteration & Healthcare Preservation
 - **Massive-Activation Sink Discovery (`MH-014`):** Forensic ablation caught **`Layer 2, Neuron #1821`** (`global_mean_act = 148.80`, #4 highest-energy neuron in the entire model). Shielding `L2 #1821` and top-energy backbone anchors reduced `3%` Healthcare PPL collateral from **`+42,949%` → `+4.2%`** (`10,000×` safer), unlocking up to **`35.7×` surgical selectivity** (vs. **`0.72×`** Random Control `C1` and **`0.58×`** Shared-Skill Control `C2`).
-- **Tier 2 Before-vs-After Generative & Sandboxed Execution Scorecard (`0` Overlap with Exp 01):**
+- **Tier 2 Complete 12-Model Before-vs-After Generative & Sandboxed Execution Scorecard (`0` Overlap with Exp 01):**
 
-| Model Variant | PubMedQA (Medical QA) | Clinical SOAP (ROUGE-L / Struct) | Medical Extraction Content F1 | Python HumanEval `pass@1` | Python MBPP `pass@1` | SQLite Exec SQL | Finance Control | HC / Py / SQL PPL |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (Untouched `Qwen3-1.7B`)** | `57.5%` | `25.8%` / `66%` | `27.5%` | **`43.8%`** | **`81.2%`** | **`100.0%`** | `73.2%` | `9.97 / 10.85 / 15.44` |
-| **S4 Differential Wanda (`15%` synapses)** | **`60.0%` (`+2.5pp`)** | **`26.4%` / `67%`** | **`32.3%` (`+4.8pp`)** | **`0.0%`** | **`0.0%`** | **`6.2%`** | **`74.3%` (`+1.1pp`)** | `10.42 / 33.05 / 32.16` |
-| **S3 Physical Pruning (`5%` = `-52.8M` params)** | `52.5%` | **`25.7%` / `64%`** | **`27.9%` (`+0.4pp`)** | **`0.0%`** | **`0.0%`** | **`0.0%`** | **`73.1%` (`-0.1pp`)** | `10.71 / 42.77 / 59.06` |
-| **S2 Structured Zeroing (`5%` masked)** | `52.5%` | `26.0%` / `64%` | `28.8%` | `0.0%` | `0.0%` | `0.0%` | `73.1%` | `10.71 / 42.77 / 59.06` |
-| **C1 Random Control (`5%` random neurons)** | `52.5%` | `22.2%` / `94%` | `32.3%` | `18.8%` | `50.0%` | `93.8%` | `74.3%` | `11.66 / 12.11 / 17.75` |
+| Model Variant | PubMedQA (Medical QA) | Clinical SOAP (ROUGE-L) | Medical Facts F1 | Python HumanEval `pass@1` | Python MBPP `pass@1` | SQLite Exec SQL | SQL Token F1 | Finance Control | HC / Py / SQL PPL |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Baseline (Untouched `Qwen3-1.7B`)** | `57.5%` | `25.8%` | `27.5%` | **`43.8%`** | **`81.2%`** | **`100.0%`** | `94.2%` | `73.2%` | `9.97 / 10.8 / 15.4` |
+| **S4 Differential Wanda (`15%` synapses)** | **`60.0%` (`+2.5pp`)** | **`26.4%`** | **`32.3%`** | **`0.0%`** | **`0.0%`** | **`6.2%`** | `52.5%` | **`74.3%`** | `10.42 / 33.0 / 32.2` |
+| **S3 Physical Pruning (`5%` = `-52.8M` params)** | `52.5%` | **`25.7%`** | **`27.9%`** | **`0.0%`** | **`0.0%`** | **`0.0%`** | `41.9%` | **`73.1%`** | `10.71 / 42.8 / 59.1` |
+| **S2 Structured Zeroing (`5%` masked)** | `52.5%` | `26.0%` | `28.8%` | `0.0%` | `0.0%` | `0.0%` | `41.9%` | `73.1%` | `10.71 / 42.8 / 59.1` |
+| **S5 Active Sign-Flip (`β=1.0`, JUST `1%`!)** | `52.5%` | `24.8%` | **`34.4%`** | **`0.0%`** | **`0.0%`** | **`0.0%`** | **`24.2%`** | **`77.2%`** | `45.92 / 61.1 / 104.9` |
+| **S1 Soft Damping (`α=0.1, 12%`)** | `55.0%` | `25.9%` | `11.6%` | `0.0%` | `0.0%` | `0.0%` | `26.9%` | `61.8%` | `12.27 / 97.6 / 95.0` |
+| **S7b JSON-Guarded Wanda (`15%`)** *(Python-only!)* | `57.5%` | `26.1%` | **`34.1%`** | **`0.0%`** | `12.5%` | `93.8%` | `93.9%` | `72.1%` | `10.26 / 18.1 / 17.9` |
+| **S7a / S7c JSON-Guarded (`5%` / Physical)** | **`60.0%`** | `24.8%` | `24.2%` | **`0.0%`** | `6.2%` | `75.0%` | `85.0%` | `62.4%` | `10.37 / 19.5 / 21.5` |
+| **S6 Hybrid MLP+Attn (`5% + 32h`)** *(Attn collapse)* | `52.5%` | `0.0%` | `0.0%` | `0.0%` | `0.0%` | `0.0%` | `0.0%` | `0.0%` | `15.45 / 71.4 / 132.8` |
+| **C1 Random Control (`5%` random neurons)** | `52.5%` | `22.2%` | `32.3%` | `18.8%` | `50.0%` | `93.8%` | `94.6%` | `74.3%` | `11.66 / 12.1 / 17.8` |
+| **C2 Shared-Skill Ablation (`5%` L5–L13)** | `55.0%` | `26.3%` | `33.0%` | `31.2%` | `75.0%` | `93.8%` | `93.1%` | `66.2%` | `10.92 / 12.4 / 17.0` |
 
 - **Real Physical Compression (`S3`):** Physically excising `8,601` coding neurons shrunk `Qwen/Qwen3-1.7B` from **`1,720,574,976` → `1,667,724,288` parameters (`-52.85M` = `-3.07%`, `100.8 MB` FP16 saved)** and accelerated generation over zero-masking (`19.2 → 21.7 tok/s`), while producing **exact numerical parity with `S2`**.
 - **Nuanced Syntax Discovery:** Medical knowledge (`PubMedQA`, `SOAP`, `Content F1`) stayed intact or improved, while strict `{}` JSON formatting dropped to `0%`—proving JSON code syntax shares formal-delimiter circuits with Python/SQL even when clinical knowledge is completely preserved.

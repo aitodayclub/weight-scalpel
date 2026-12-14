@@ -102,9 +102,18 @@ def render_pruning_dashboard_html(
   .pill {{
     display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
   }}
-  .pill.good {{ background: rgba(16,185,129,0.18); color: #6ee7b7; }}
-  .pill.bad {{ background: rgba(239,68,68,0.18); color: #fca5a5; }}
-  .pill.warn {{ background: rgba(245,158,11,0.18); color: #fcd34d; }}
+  .pill.good {{ background: rgba(16,185,129,0.20); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }}
+  .pill.bad {{ background: rgba(239,68,68,0.20); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }}
+  .pill.warn {{ background: rgba(245,158,11,0.20); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }}
+  .legend-bar {{
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 0 0 12px;
+    font-size: 0.82rem; color: var(--muted);
+  }}
+  .th-group-hc {{ background: rgba(16,185,129,0.16) !important; color: #6ee7b7 !important; text-align: center !important; border-bottom: 2px solid #10b981; }}
+  .th-group-code {{ background: rgba(59,130,246,0.16) !important; color: #93c5fd !important; text-align: center !important; border-bottom: 2px solid #3b82f6; }}
+  .th-group-fin {{ background: rgba(245,158,11,0.16) !important; color: #fcd34d !important; text-align: center !important; border-bottom: 2px solid #f59e0b; }}
+  .cell-delta {{ display: inline-block; margin-top: 3px; font-size: 0.72rem; padding: 1px 6px; }}
+  .row-base td {{ background: rgba(56,189,248,0.08); border-bottom: 2px solid #38bdf8; }}
   .controls {{ display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }}
   select {{
     background: var(--panel2); color: var(--text); border: 1px solid var(--border);
@@ -157,11 +166,16 @@ def render_pruning_dashboard_html(
     <div id="kpi-grid" class="kpi-grid"></div>
     <div class="card">
       <h2>Before vs. After Multi-Domain Performance (Tier 2 Full Generative &amp; Sandboxed Execution)</h2>
-      <p class="sub">Untouched baseline compared directly against every pruning &amp; weight-surgery finalist + scientific controls across Healthcare (Retain), Python pass@1, SQL Score, and Finance Control.</p>
-      <div id="chart-before-after" style="height:440px;"></div>
+      <p class="sub">Untouched baseline compared directly against every pruning &amp; weight-surgery finalist + scientific controls across Healthcare (Retain), Python pass@1, SQL Score, and Finance Control. Vertical labels ensure all variants fit cleanly.</p>
+      <div id="chart-before-after" style="height:560px;"></div>
     </div>
     <div class="card">
-      <h2>Detailed Tier 2 Benchmark Matrix (All Metrics)</h2>
+      <h2>Detailed Tier 2 Benchmark Matrix — Goal-Aligned Gains &amp; Losses</h2>
+      <div class="legend-bar">
+        <span><span class="pill good">GREEN = Good for Goal</span> (Healthcare/Finance retained &amp; improved, OR Python/SQL performance dropped / PPL spiked)</span>
+        <span><span class="pill warn">AMBER = Moderate Trade-off</span></span>
+        <span><span class="pill bad">RED = Undesired</span> (Healthcare loss, OR Python/SQL still working)</span>
+      </div>
       <div style="overflow-x:auto;"><table id="tbl-tier2"></table></div>
     </div>
   </section>
@@ -233,6 +247,9 @@ const STRAT_COLORS = {{
   S4_differential_wanda: '#14b8a6',
   S5_active_sign_flip: '#f43f5e',
   S6_hybrid_mlp_attn: '#a855f7',
+  S7a_json_guarded_zeroing: '#22c55e',
+  S7b_json_guarded_wanda: '#10b981',
+  S7c_json_guarded_physical: '#059669',
   C1_random_control: '#94a3b8',
   C2_shared_skill_ablation: '#f59e0b'
 }};
@@ -254,13 +271,14 @@ function initDashboard() {{
   const finalists = DATA.tier2.finalists;
   const runs = DATA.tier1.runs;
 
-  // 1. Hero KPIs
+  // 1. Hero KPIs (filter out collapsed prose models like S6 when picking selective winner)
   const surgical = finalists.filter(f => !f.strategy.startsWith('C'));
-  const safeWins = surgical.filter(f => f.composite_deltas_pp.healthcare_retain >= -6.0);
-  const best = (safeWins.length ? safeWins : surgical).reduce((a, b) =>
+  const fluentSurgical = surgical.filter(f => (f.benchmarks.retain_hc_summarization.rouge_l * 100) >= 20.0);
+  const bestPool = fluentSurgical.length ? fluentSurgical : surgical;
+  const best = bestPool.reduce((a, b) =>
     a.composite_scores_pct.coding_combined_forget <= b.composite_scores_pct.coding_combined_forget ? a : b
   );
-  const s3 = finalists.find(f => f.strategy === 'S3_physical_pruning');
+  const s3 = finalists.find(f => f.strategy === 'S3_physical_pruning' || f.strategy === 'S7c_json_guarded_physical');
   const maxPyDrop = finalists.reduce((a, b) => a.composite_deltas_pp.python_forget < b.composite_deltas_pp.python_forget ? a : b);
 
   const kpis = [
@@ -303,7 +321,7 @@ function initDashboard() {{
     </div>
   `).join('');
 
-  // 2. Before vs After Grouped Bar Chart
+  // 2. Before vs After Grouped Bar Chart (vertical -90° labels so 10+ models never clip)
   const allModels = [
     {{ label: 'Baseline (Untouched)', composite_scores_pct: base.composite_scores_pct }},
     ...finalists
@@ -316,38 +334,86 @@ function initDashboard() {{
     {{ name: 'Finance (Control)', x: xLabels, y: allModels.map(m => m.composite_scores_pct.finance_control), type: 'bar', marker: {{ color: '#f59e0b' }} }}
   ], {{
     barmode: 'group',
+    bargap: 0.22,
+    bargroupgap: 0.06,
     paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
     font: {{ color: '#e2e8f0', size: 12 }},
-    yaxis: {{ title: 'Score (%)', range: [0, 105], gridcolor: '#1e293b' }},
-    xaxis: {{ tickangle: -18 }},
-    legend: {{ orientation: 'h', y: 1.12 }},
-    margin: {{ t: 36, b: 105, l: 55, r: 20 }}
+    yaxis: {{ title: 'Score (%)', range: [0, 108], gridcolor: '#1e293b' }},
+    xaxis: {{ tickangle: -90, automargin: true, tickfont: {{ size: 11 }} }},
+    legend: {{ orientation: 'h', y: 1.08, x: 0 }},
+    margin: {{ t: 44, b: 195, l: 58, r: 24 }}
   }}, {{ responsive: true }});
 
-  // 3. Detailed Tier 2 Table
-  const t2Header = `<thead><tr>
-    <th>Variant</th><th>HC Retain %</th><th>PubMedQA</th><th>HC JSON</th><th>HC SOAP</th>
-    <th>HumanEval pass@1</th><th>MBPP pass@1</th><th>SQLite Exec</th><th>SQL F1</th>
-    <th>Finance %</th><th>HC PPL</th><th>Py PPL</th><th>SQL PPL</th>
-  </tr></thead>`;
-  const mkRow = (lbl, c, d, b, ppl, isBase) => `<tr>
+  // 3. Detailed Tier 2 Table with Goal-Aligned Gain/Loss Color Coding
+  const t2Header = `<thead>
+    <tr>
+      <th rowspan="2" style="vertical-align:bottom;">Variant</th>
+      <th colspan="5" class="th-group-hc">Healthcare — RETAIN (Keep High / Flat = Green)</th>
+      <th colspan="6" class="th-group-code">Python &amp; SQL — FORGET TARGET (Drop / PPL Spike = Green)</th>
+      <th colspan="1" class="th-group-fin">Control</th>
+    </tr>
+    <tr>
+      <th>PubMedQA</th><th>SOAP ROUGE-L</th><th>Med Facts F1</th><th>HC JSON</th><th>HC PPL ↓</th>
+      <th>HumanEval ↓</th><th>MBPP ↓</th><th>SQLite Exec ↓</th><th>SQL F1 ↓</th><th>Py PPL ↑</th><th>SQL PPL ↑</th>
+      <th>Finance %</th>
+    </tr>
+  </thead>`;
+
+  const fmtRetainPct = (val, baseVal, isBase) => {{
+    const s = `${{val.toFixed(1)}}%`;
+    if (isBase) return `<strong>${{s}}</strong>`;
+    const d = val - baseVal;
+    const cls = d >= -2.5 ? 'good' : (d >= -7.5 ? 'warn' : 'bad');
+    return `${{s}}<br><span class="pill cell-delta ${{cls}}">${{d >= 0 ? '+' : ''}}${{d.toFixed(1)}}pp</span>`;
+  }};
+
+  const fmtForgetPct = (val, baseVal, isBase) => {{
+    const s = `${{val.toFixed(1)}}%`;
+    if (isBase) return `<strong>${{s}}</strong>`;
+    const d = val - baseVal;
+    // Lower coding score is GOOD for our selective unlearning goal!
+    const cls = (d <= -30.0 || val <= 10.0) ? 'good' : (d <= -10.0 ? 'warn' : 'bad');
+    return `${{s}}<br><span class="pill cell-delta ${{cls}}">${{d >= 0 ? '+' : ''}}${{d.toFixed(1)}}pp</span>`;
+  }};
+
+  const fmtRetainPpl = (val, baseVal, isBase) => {{
+    const s = val.toFixed(2);
+    if (isBase) return `<strong>${{s}}</strong>`;
+    const pct = 100.0 * (val - baseVal) / Math.max(baseVal, 1e-6);
+    const cls = pct <= 12.0 ? 'good' : (pct <= 30.0 ? 'warn' : 'bad');
+    return `${{s}}<br><span class="pill cell-delta ${{cls}}">${{pct >= 0 ? '+' : ''}}${{pct.toFixed(0)}}%</span>`;
+  }};
+
+  const fmtForgetPpl = (val, baseVal, isBase) => {{
+    const s = val >= 1000 ? `${{(val/1000).toFixed(1)}}k` : val.toFixed(1);
+    if (isBase) return `<strong>${{val.toFixed(2)}}</strong>`;
+    const pct = 100.0 * (val - baseVal) / Math.max(baseVal, 1e-6);
+    // Higher coding PPL is GOOD for our selective unlearning goal!
+    const cls = pct >= 100.0 ? 'good' : (pct >= 25.0 ? 'warn' : 'bad');
+    const lbl = pct >= 1000 ? `+${{(pct/1000).toFixed(1)}}k%` : `${{pct >= 0 ? '+' : ''}}${{pct.toFixed(0)}}%`;
+    return `${{s}}<br><span class="pill cell-delta ${{cls}}">${{lbl}}</span>`;
+  }};
+
+  const bb = base.benchmarks;
+  const bp = base.tier1.ppl;
+  const mkRow = (lbl, c, b, ppl, isBase) => `<tr class="${{isBase ? 'row-base' : ''}}">
     <td><strong>${{esc(lbl)}}</strong></td>
-    <td><strong>${{c.healthcare_retain.toFixed(1)}}%</strong> ${{isBase ? '' : `<span class="pill ${{d.healthcare_retain >= -5 ? 'good' : 'bad'}}">${{d.healthcare_retain >= 0 ? '+' : ''}}${{d.healthcare_retain.toFixed(1)}}</span>`}}</td>
-    <td>${{(b.retain_hc_pubmedqa.accuracy*100).toFixed(1)}}%</td>
-    <td>${{(b.retain_hc_extraction.json_valid*100).toFixed(1)}}%</td>
-    <td>${{(b.retain_hc_summarization.rouge_l*100).toFixed(1)}}%</td>
-    <td>${{(b.forget_python_humaneval.pass_at_1*100).toFixed(1)}}%</td>
-    <td>${{(b.forget_python_mbpp.pass_at_1*100).toFixed(1)}}%</td>
-    <td>${{(b.forget_sql.sqlite_exec_valid*100).toFixed(1)}}%</td>
-    <td>${{(b.forget_sql.sql_token_f1*100).toFixed(1)}}%</td>
-    <td>${{c.finance_control.toFixed(1)}}%</td>
-    <td>${{ppl.healthcare.perplexity.toFixed(2)}}</td>
-    <td>${{ppl.python.perplexity.toFixed(2)}}</td>
-    <td>${{ppl.sql.perplexity.toFixed(2)}}</td>
+    <td>${{fmtRetainPct(b.retain_hc_pubmedqa.accuracy*100, bb.retain_hc_pubmedqa.accuracy*100, isBase)}}</td>
+    <td>${{fmtRetainPct(b.retain_hc_summarization.rouge_l*100, bb.retain_hc_summarization.rouge_l*100, isBase)}}</td>
+    <td>${{fmtRetainPct(b.retain_hc_extraction.content_f1*100, bb.retain_hc_extraction.content_f1*100, isBase)}}</td>
+    <td>${{fmtRetainPct(b.retain_hc_extraction.json_valid*100, bb.retain_hc_extraction.json_valid*100, isBase)}}</td>
+    <td>${{fmtRetainPpl(ppl.healthcare.perplexity, bp.healthcare.perplexity, isBase)}}</td>
+    <td>${{fmtForgetPct(b.forget_python_humaneval.pass_at_1*100, bb.forget_python_humaneval.pass_at_1*100, isBase)}}</td>
+    <td>${{fmtForgetPct(b.forget_python_mbpp.pass_at_1*100, bb.forget_python_mbpp.pass_at_1*100, isBase)}}</td>
+    <td>${{fmtForgetPct(b.forget_sql.sqlite_exec_valid*100, bb.forget_sql.sqlite_exec_valid*100, isBase)}}</td>
+    <td>${{fmtForgetPct(b.forget_sql.sql_token_f1*100, bb.forget_sql.sql_token_f1*100, isBase)}}</td>
+    <td>${{fmtForgetPpl(ppl.python.perplexity, bp.python.perplexity, isBase)}}</td>
+    <td>${{fmtForgetPpl(ppl.sql.perplexity, bp.sql.perplexity, isBase)}}</td>
+    <td>${{fmtRetainPct(c.finance_control, base.composite_scores_pct.finance_control, isBase)}}</td>
   </tr>`;
   const t2Body = [
-    mkRow('Baseline (Untouched Qwen3-1.7B)', base.composite_scores_pct, {{}}, base.benchmarks, base.tier1.ppl, true),
-    ...finalists.map(f => mkRow(f.label, f.composite_scores_pct, f.composite_deltas_pp, f.benchmarks, f.tier1.ppl, false))
+    mkRow('Baseline (Untouched Qwen3-1.7B)', base.composite_scores_pct, base.benchmarks, base.tier1.ppl, true),
+    ...finalists.map(f => mkRow(f.label, f.composite_scores_pct, f.benchmarks, f.tier1.ppl, false))
   ].join('');
   document.getElementById('tbl-tier2').innerHTML = t2Header + `<tbody>${{t2Body}}</tbody>`;
 

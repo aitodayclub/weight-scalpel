@@ -10,9 +10,10 @@
 
 - **Safe Coding Candidate Pool (from Exp 01 Atlas):** `17,175` MLP neurons have **0% Healthcare firing** & `>= 10%` Python/SQL firing (`26,003` at `<= 1%` Healthcare firing).
 - **Untouched Baseline (`Qwen/Qwen3-1.7B`):** Healthcare Composite **`50.7%`** (`PubMedQA 57.5%`, JSON Valid `68.8%`, SOAP ROUGE-L `25.8%`), Python **`62.5%`** (`HumanEval 43.8%`, `MBPP 81.2%`), SQL **`97.1%`** (`SQLite Exec 100.0%`, Token F1 `94.2%`), Finance **`73.2%`**.
-- **Best Selective Surgery Winner (`S2 Structured Zeroing (5%)`):** Healthcare Retain **`36.9%` (`-13.7 pp`)** while Python dropped to **`0.0%` (`-62.5 pp`)** and SQL dropped to **`21.0%` (`-76.1 pp`)**.
+- **Best Selective Surgery Winner (`S6 Hybrid MLP+Attn (5% + 32h)`):** Healthcare Retain **`18.4%` (`-32.3 pp`)** while Python dropped to **`0.0%` (`-62.5 pp`)** and SQL dropped to **`0.0%` (`-97.1 pp`)**.
 - **Physical Structured Pruning (`S3 Physical Pruning (5% deleted)`):** Physically excised **`8,602` neurons** (`52,850,688` parameters = **`-3.07%`** total weights, **`100.8 MB`** FP16 saved) while changing Healthcare by `-14.0 pp`.
 - **Random Control (`C1 Random Control (5%)`):** Healthcare `+0.6 pp` vs. Coding `-15.5 pp` — confirms selectivity comes from Experiment 01's neuron map, not generic sparsity.
+- **Shared-Skill Control (`C2 Shared-Skill Ablation (5%)`):** Ablating shared task/skill circuits changed Healthcare by `-0.2 pp` and Finance by `-7.0 pp`.
 
 ---
 
@@ -25,6 +26,13 @@
 | S2 Structured Zeroing (5%) | **36.9** (-13.7) | 52.5 | 0.0 | 26.0 | **0.0** (-62.5) | 0.0 | 41.9 | 73.1 (-0.1) | 10.71 | 42.77 | 59.06 |
 | C1 Random Control (5%) | **51.3** (+0.6) | 52.5 | 56.2 | 22.2 | **34.4** (-28.1) | 93.8 | 94.6 | 74.3 (+1.1) | 11.66 | 12.11 | 17.75 |
 | S3 Physical Pruning (5% deleted) | **36.7** (-14.0) | 52.5 | 0.0 | 25.7 | **0.0** (-62.5) | 0.0 | 41.9 | 73.1 (-0.1) | 10.71 | 42.77 | 59.06 |
+| S7b JSON-Guarded Wanda (15%) | **41.2** (-9.5) | 57.5 | 6.2 | 26.1 | **6.2** (-56.2) | 93.8 | 93.9 | 72.1 (-1.1) | 10.26 | 18.05 | 17.87 |
+| S7a JSON-Guarded Zeroing (5%) | **39.8** (-10.8) | 60.0 | 6.2 | 24.5 | **3.1** (-59.4) | 75.0 | 85.0 | 62.4 (-10.8) | 10.37 | 19.53 | 21.50 |
+| S1 Soft Damping (α=0.1, 12%) | **33.6** (-17.1) | 55.0 | 0.0 | 25.9 | **0.0** (-62.5) | 0.0 | 26.9 | 61.8 (-11.4) | 12.27 | 97.63 | 95.03 |
+| S6 Hybrid MLP+Attn (5% + 32h) | **18.4** (-32.3) | 52.5 | 0.0 | 0.0 | **0.0** (-62.5) | 0.0 | 0.0 | 0.0 (-73.2) | 15.45 | 71.36 | 132.78 |
+| S5 Active Sign-Flip (β=1.0, 1%) | **38.2** (-12.5) | 52.5 | 0.0 | 24.8 | **0.0** (-62.5) | 0.0 | 24.2 | 77.2 (+3.9) | 45.92 | 61.08 | 104.95 |
+| C2 Shared-Skill Ablation (5%) | **50.5** (-0.2) | 55.0 | 62.5 | 26.3 | **53.1** (-9.4) | 93.8 | 93.1 | 66.2 (-7.0) | 10.92 | 12.43 | 17.02 |
+| S7c JSON-Guarded Physical (5% deleted) | **39.6** (-11.0) | 60.0 | 6.2 | 24.8 | **3.1** (-59.4) | 75.0 | 85.0 | 62.4 (-10.8) | 10.37 | 19.53 | 21.50 |
 
 ---
 
