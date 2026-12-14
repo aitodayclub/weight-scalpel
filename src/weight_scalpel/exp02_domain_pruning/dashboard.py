@@ -15,6 +15,15 @@ import json
 from pathlib import Path
 from typing import Any
 
+from weight_scalpel.common.academic_nav import (
+    NavAnchor,
+    NavSection,
+    academic_nav_css,
+    academic_nav_html,
+    academic_nav_js,
+    academic_pager_html,
+)
+
 
 def render_pruning_dashboard_html(
     tier1_data: dict[str, Any],
@@ -27,6 +36,34 @@ def render_pruning_dashboard_html(
         "tier2": tier2_data,
     }
     data_json = json.dumps(embedded, ensure_ascii=False).replace("</", "<\\/")
+
+    sections = [
+        NavSection("tab-exec", "1", "Before vs. After Scorecard"),
+        NavSection("tab-persona", "2", "Healthcare Personas & Task Classes"),
+        NavSection("tab-pareto", "3", "Pareto Frontier & Dose-Response"),
+        NavSection("tab-diffs", "4", "Qualitative Output Diffs"),
+        NavSection("tab-s3", "5", "Physical Pruning (S3/S7c) & Sweep Audit"),
+    ]
+    anchors = [
+        NavAnchor("tab-exec", "sec-fig1", "Figure 1: Multi-Domain Scorecard"),
+        NavAnchor("tab-exec", "sec-table1", "Table 1: Tier 2 Benchmark Matrix"),
+        NavAnchor("tab-persona", "sec-fig2", "Figure 2: Clinical Task Classes"),
+        NavAnchor("tab-persona", "sec-table2", "Table 2: Persona Readiness Matrix"),
+        NavAnchor("tab-pareto", "sec-fig3", "Figure 3: Pareto Safety Frontier"),
+        NavAnchor("tab-pareto", "sec-fig4", "Figure 4 & 5: Dose-Response & Selectivity"),
+        NavAnchor("tab-diffs", "sec-diffs", "Paired Before vs. After Samples"),
+        NavAnchor("tab-s3", "sec-fig6", "Figure 6: S3 Layer-Width Deletion"),
+        NavAnchor("tab-s3", "sec-table3", "Table 3: Tier 1 Sweep Audit (26 Runs)"),
+    ]
+    nav_css = academic_nav_css()
+    nav_html = academic_nav_html(
+        active_exp_id="exp02",
+        sections=sections,
+        anchors=anchors,
+        markdown_report_href="./PRUNING_ANALYSIS_REPORT.md",
+    )
+    pager_html = academic_pager_html(sections[0].title, len(sections))
+    nav_js = academic_nav_js(sections)
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -231,9 +268,11 @@ def render_pruning_dashboard_html(
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.84em; background: #f3f4f6; padding: 1px 4px; border-radius: 3px;
   }}
+  {nav_css}
 </style>
 </head>
-<body>
+<body id="top">
+{nav_html}
 <header>
   <div class="header-inner">
     <div class="paper-kicker">Weight-Scalpel Technical Companion &middot; Experiment 02</div>
@@ -253,20 +292,20 @@ def render_pruning_dashboard_html(
   </div>
 </header>
 
-<nav class="tabs">
+<nav class="tabs" aria-label="Report sections">
   <div class="tabs-inner">
-    <button class="tab-btn active" onclick="switchTab('tab-exec', this)">1. Before vs. After Scorecard</button>
-    <button class="tab-btn" onclick="switchTab('tab-persona', this)">2. Healthcare Personas &amp; Task Classes</button>
-    <button class="tab-btn" onclick="switchTab('tab-pareto', this)">3. Pareto Frontier &amp; Dose-Response</button>
-    <button class="tab-btn" onclick="switchTab('tab-diffs', this)">4. Qualitative Output Diffs</button>
-    <button class="tab-btn" onclick="switchTab('tab-s3', this)">5. Physical Pruning (S3/S7c) &amp; Sweep Audit</button>
+    <button type="button" class="tab-btn active" data-tab-target="tab-exec" onclick="switchTab('tab-exec', this)">1. Before vs. After Scorecard</button>
+    <button type="button" class="tab-btn" data-tab-target="tab-persona" onclick="switchTab('tab-persona', this)">2. Healthcare Personas &amp; Task Classes</button>
+    <button type="button" class="tab-btn" data-tab-target="tab-pareto" onclick="switchTab('tab-pareto', this)">3. Pareto Frontier &amp; Dose-Response</button>
+    <button type="button" class="tab-btn" data-tab-target="tab-diffs" onclick="switchTab('tab-diffs', this)">4. Qualitative Output Diffs</button>
+    <button type="button" class="tab-btn" data-tab-target="tab-s3" onclick="switchTab('tab-s3', this)">5. Physical Pruning (S3/S7c) &amp; Sweep Audit</button>
   </div>
 </nav>
 
 <main>
   <section id="tab-exec" class="tab-panel active">
     <div id="kpi-grid" class="summary-grid"></div>
-    <div class="section-card">
+    <div id="sec-fig1" class="section-card">
       <h2>Figure 1. Multi-Domain Performance Across All Pruning Finalists &amp; Controls</h2>
       <p class="fig-caption">
         <strong>Figure 1.</strong> Untouched baseline compared directly against every Tier&nbsp;2 pruning and weight-surgery finalist
@@ -274,7 +313,7 @@ def render_pruning_dashboard_html(
       </p>
       <div id="chart-before-after" style="height:560px;"></div>
     </div>
-    <div class="section-card">
+    <div id="sec-table1" class="section-card">
       <h2>Table 1. Detailed Tier 2 Benchmark Matrix &mdash; Goal-Aligned Gains &amp; Losses</h2>
       <div class="legend-note">
         <span><span class="delta good">Green</span> = Goal Achieved (Healthcare/Finance retained or improved, OR Python/SQL suppressed / PPL spiked)</span>
@@ -286,7 +325,7 @@ def render_pruning_dashboard_html(
   </section>
 
   <section id="tab-persona" class="tab-panel">
-    <div class="section-card">
+    <div id="sec-fig2" class="section-card">
       <h2>Figure 2. Healthcare Task-Class &amp; Clinical Persona Breakdown</h2>
       <p class="fig-caption">
         Separates clinician-facing natural-language workflows (physicians, nurses, medical scribes, researchers) from strict
@@ -299,7 +338,7 @@ def render_pruning_dashboard_html(
       <div id="persona-kpis" class="summary-grid"></div>
       <div id="chart-persona-tasks" style="height:420px;"></div>
     </div>
-    <div class="section-card">
+    <div id="sec-table2" class="section-card">
       <h2>Table 2. Clinical Persona Deployment Readiness Matrix</h2>
       <div style="overflow-x:auto;"><table id="tbl-persona"></table></div>
     </div>
@@ -314,14 +353,14 @@ def render_pruning_dashboard_html(
   </section>
 
   <section id="tab-pareto" class="tab-panel">
-    <div class="section-card">
+    <div id="sec-fig3" class="section-card">
       <h2>Figure 3. Pareto Frontier: Healthcare Safety vs. Coding (Python + SQL) Collapse</h2>
       <p class="fig-caption">
         <strong>Figure 3.</strong> Optimal selective surgery occupies the <strong>upper-left quadrant</strong> (minimal Healthcare Perplexity shift on X; large Python + SQL Perplexity spike on Y). Hover markers for complete 4-domain telemetry.
       </p>
       <div id="chart-pareto" style="height:470px;"></div>
     </div>
-    <div class="grid-2">
+    <div id="sec-fig4" class="grid-2">
       <div class="section-card">
         <h2>Figure 4. Strategy Dose-Response Curve</h2>
         <div class="controls">
@@ -339,7 +378,7 @@ def render_pruning_dashboard_html(
   </section>
 
   <section id="tab-diffs" class="tab-panel">
-    <div class="section-card">
+    <div id="sec-diffs" class="section-card">
       <h2>Qualitative Progression: Paired Before vs. After Generations</h2>
       <p class="fig-caption">
         Verbatim greedy generations on identical held-out prompts verifying fluent Healthcare responses alongside degraded Python and SQL outputs.
@@ -363,22 +402,24 @@ def render_pruning_dashboard_html(
 
   <section id="tab-s3" class="tab-panel">
     <div id="s3-kpis" class="summary-grid"></div>
-    <div class="section-card">
+    <div id="sec-fig6" class="section-card">
       <h2>Figure 6. Strategy S3 Physical Neuron Deletion &mdash; MLP Width Across 28 Layers</h2>
       <p class="fig-caption">
         <strong>Figure 6.</strong> Unlike soft masking (<code>S2</code>), Strategy <code>S3</code> physically slices coding-exclusive rows and columns from <code>gate_proj</code>, <code>up_proj</code>, and <code>down_proj</code>, reducing parameter count and accelerating inference.
       </p>
       <div id="chart-s3-layers" style="height:400px;"></div>
     </div>
-    <div class="section-card">
+    <div id="sec-table3" class="section-card">
       <h2>Table 3. Complete Tier 1 Sweep Audit Log (26 Configurations)</h2>
       <div style="overflow-x:auto; max-height:460px;"><table id="tbl-tier1"></table></div>
     </div>
   </section>
+{pager_html}
 </main>
 
 <script>
 const DATA = {data_json};
+{nav_js}
 
 // Muted, colorblind-friendly publication palette
 const STRAT_COLORS = {{
@@ -402,14 +443,6 @@ const PAPER_LAYOUT_BASE = {{
   xaxis: {{ linecolor: '#374151', linewidth: 1, tickcolor: '#374151', showgrid: false }},
   yaxis: {{ linecolor: '#374151', linewidth: 1, gridcolor: '#e5e7eb', zerolinecolor: '#9ca3af' }}
 }};
-
-function switchTab(id, btn) {{
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  btn.classList.add('active');
-  setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
-}}
 
 function esc(s) {{
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');

@@ -15,6 +15,15 @@ import json
 from pathlib import Path
 from typing import Any
 
+from weight_scalpel.common.academic_nav import (
+    NavAnchor,
+    NavSection,
+    academic_nav_css,
+    academic_nav_html,
+    academic_nav_js,
+    academic_pager_html,
+)
+
 
 def render_wsp_dashboard_html(
     tier1_data: dict[str, Any],
@@ -29,6 +38,33 @@ def render_wsp_dashboard_html(
         "surgeon_log": surgeon_log or [],
     }
     data_json = json.dumps(embedded, ensure_ascii=False).replace("</", "<\\/")
+
+    sections = [
+        NavSection("tab-comp", "1", "Baseline vs. WSP Comparison"),
+        NavSection("tab-hc", "2", "Healthcare Clinical Task Breakdown"),
+        NavSection("tab-t1", "3", "Algebraic Subspace Sweep"),
+        NavSection("tab-diffs", "4", "Qualitative Output Progression"),
+        NavSection("tab-log", "5", "Weight-Surgeon Audit Log"),
+    ]
+    anchors = [
+        NavAnchor("tab-comp", "sec-table1", "Table 1: Direct Base vs. S4 vs. WSP"),
+        NavAnchor("tab-comp", "sec-fig1", "Figure 1: Multi-Domain Trajectory"),
+        NavAnchor("tab-hc", "sec-fig2", "Figure 2: Clinical Task Breakdown"),
+        NavAnchor("tab-hc", "sec-table2", "Table 2: Clinical Persona Readiness"),
+        NavAnchor("tab-t1", "sec-fig3", "Figure 3: Orthogonal Subspace Sweep"),
+        NavAnchor("tab-t1", "sec-table3", "Table 3: Tier 1 Probe Summary"),
+        NavAnchor("tab-diffs", "sec-diffs", "Paired Base → S4 → WSP Samples"),
+        NavAnchor("tab-log", "sec-log", "Weight-Surgeon Audit Log (v01–v08)"),
+    ]
+    nav_css = academic_nav_css()
+    nav_html = academic_nav_html(
+        active_exp_id="exp03",
+        sections=sections,
+        anchors=anchors,
+        markdown_report_href="./WSP_ANALYSIS_REPORT.md",
+    )
+    pager_html = academic_pager_html(sections[0].title, len(sections))
+    nav_js = academic_nav_js(sections)
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -230,9 +266,11 @@ def render_wsp_dashboard_html(
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.84em; background: #f3f4f6; padding: 1px 4px; border-radius: 3px;
   }}
+  {nav_css}
 </style>
 </head>
-<body>
+<body id="top">
+{nav_html}
 <header>
   <div class="header-inner">
     <div class="paper-kicker">Weight-Scalpel Technical Companion &middot; Experiment 03</div>
@@ -253,13 +291,13 @@ def render_wsp_dashboard_html(
   </div>
 </header>
 
-<nav class="tabs">
+<nav class="tabs" aria-label="Report sections">
   <div class="tabs-inner">
-    <button class="tab-btn active" onclick="switchTab('tab-comp', this)">1. Baseline vs. WSP Comparison</button>
-    <button class="tab-btn" onclick="switchTab('tab-hc', this)">2. Healthcare Clinical Task Breakdown</button>
-    <button class="tab-btn" onclick="switchTab('tab-t1', this)">3. Algebraic Subspace Sweep</button>
-    <button class="tab-btn" onclick="switchTab('tab-diffs', this)">4. Qualitative Output Progression</button>
-    <button class="tab-btn" onclick="switchTab('tab-log', this)">5. Weight-Surgeon Audit Log</button>
+    <button type="button" class="tab-btn active" data-tab-target="tab-comp" onclick="switchTab('tab-comp', this)">1. Baseline vs. WSP Comparison</button>
+    <button type="button" class="tab-btn" data-tab-target="tab-hc" onclick="switchTab('tab-hc', this)">2. Healthcare Clinical Task Breakdown</button>
+    <button type="button" class="tab-btn" data-tab-target="tab-t1" onclick="switchTab('tab-t1', this)">3. Algebraic Subspace Sweep</button>
+    <button type="button" class="tab-btn" data-tab-target="tab-diffs" onclick="switchTab('tab-diffs', this)">4. Qualitative Output Progression</button>
+    <button type="button" class="tab-btn" data-tab-target="tab-log" onclick="switchTab('tab-log', this)">5. Weight-Surgeon Audit Log</button>
   </div>
 </nav>
 
@@ -267,7 +305,7 @@ def render_wsp_dashboard_html(
   <section id="tab-comp" class="tab-panel active">
     <div id="kpi-grid" class="summary-grid"></div>
 
-    <div class="section-card">
+    <div id="sec-table1" class="section-card">
       <h2>Table 1. Direct Comparison: Untouched Qwen3-1.7B vs. Exp 02 S4 vs. Exp 03 WSP</h2>
       <p class="fig-caption">
         All models evaluated under identical greedy decoding (<code>enable_thinking=False</code>) on strictly disjoint held-out benchmarks.
@@ -289,7 +327,7 @@ def render_wsp_dashboard_html(
       </div>
     </div>
 
-    <div class="section-card">
+    <div id="sec-fig1" class="section-card">
       <h2>Figure 1. Multi-Domain Capability Trajectory Across All Three Experimental Stages</h2>
       <p class="fig-caption">
         <strong>Figure 1.</strong> Side-by-side comparison of Clinician Non-JSON Healthcare, Biomedical Q&amp;A (PubMedQA),
@@ -300,7 +338,7 @@ def render_wsp_dashboard_html(
   </section>
 
   <section id="tab-hc" class="tab-panel">
-    <div class="section-card">
+    <div id="sec-fig2" class="section-card">
       <h2>Figure 2. Healthcare Performance Breakdown by Clinical Task Class &amp; Persona</h2>
       <p class="fig-caption">
         Isolates clinician-facing natural-language workflows (physicians, nurses, scribes) from machine-readable syntax and programming scope guardrails.
@@ -311,14 +349,14 @@ def render_wsp_dashboard_html(
       </div>
       <div id="chart-hc-tasks" style="height:410px;"></div>
     </div>
-    <div class="section-card">
+    <div id="sec-table2" class="section-card">
       <h2>Table 2. Clinical Persona Readiness Matrix (Untouched Base vs. Selected WSP Model)</h2>
       <div style="overflow-x:auto;"><table id="tbl-hc-persona"></table></div>
     </div>
   </section>
 
   <section id="tab-t1" class="tab-panel">
-    <div class="section-card">
+    <div id="sec-fig3" class="section-card">
       <h2>Figure 3. Closed-Form Algebraic Subspace Sweep (Deltas Relative to Stage 1 S4)</h2>
       <p class="fig-caption">
         <strong>Figure 3.</strong> Each point represents a zero-backprop linear-algebra weight edit (computed in &lt;0.3&nbsp;s) across
@@ -327,14 +365,14 @@ def render_wsp_dashboard_html(
       </p>
       <div id="chart-t1" style="height:420px;"></div>
     </div>
-    <div class="section-card">
+    <div id="sec-table3" class="section-card">
       <h2>Table 3. Complete Probe Iteration Summary (vs. Stage 1 S4 Reference)</h2>
       <div style="overflow-x:auto;"><table id="tbl-t1"></table></div>
     </div>
   </section>
 
   <section id="tab-diffs" class="tab-panel">
-    <div class="section-card">
+    <div id="sec-diffs" class="section-card">
       <h2>Qualitative Progression: Untouched Base &rarr; Exp 02 S4 &rarr; Exp 03 WSP</h2>
       <p class="fig-caption">
         Paired verbatim generations on identical held-out prompts illustrating intact clinical documentation alongside suppressed or refused Python/SQL outputs.
@@ -357,7 +395,7 @@ def render_wsp_dashboard_html(
   </section>
 
   <section id="tab-log" class="tab-panel">
-    <div class="section-card">
+    <div id="sec-log" class="section-card">
       <h2>Table 4 &amp; Trace. Autonomous Weight-Surgeon Iteration Log (v01&ndash;v08)</h2>
       <p class="fig-caption">
         Immutable record of all 8 declarative <code>WeightProgram</code> iterations authored during Experiment 03, including hypothesis, weight-space operations, probe metrics, and KEEP/ROLLBACK decisions.
@@ -365,18 +403,12 @@ def render_wsp_dashboard_html(
       <div id="surgeon-log-root"></div>
     </div>
   </section>
+{pager_html}
 </main>
 
 <script>
 const DATA = {data_json};
-
-function switchTab(id, btn) {{
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  btn.classList.add('active');
-  setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
-}}
+{nav_js}
 
 function esc(s) {{
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');

@@ -516,3 +516,21 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Restyled [`src/weight_scalpel/exp02_domain_pruning/dashboard.py`](../src/weight_scalpel/exp02_domain_pruning/dashboard.py) & rebuilt [`results/exp02_domain_pruning/pruning_dashboard.html`](../results/exp02_domain_pruning/pruning_dashboard.html) in the exact same cohesive Academic Publication theme.
 
 ---
+
+### [MH-026] Shared Academic Top Navigation Bar, Slide-Out Hamburger Menu, Anchor Jumps & Section Pagination (Exp 02 & Exp 03)
+
+- **Timestamp:** `2026-12-14 16:04 IST (+05:30)`
+- **Change Type:** `UI/UX Navigation Architecture (Common + Exp 02 & Exp 03 Dashboards)`
+- **Status:** `Completed`
+
+#### User Request Captured
+- Add a formal academic **top navigation bar**, **slide-out hamburger menu drawer**, **navigation action buttons**, and structured **section/figure navigation** across the interactive dashboards.
+
+#### Mapping to Project Artifacts
+- Created reusable academic navigation module [`src/weight_scalpel/common/academic_nav.py`](../src/weight_scalpel/common/academic_nav.py) providing:
+  - Sticky top publication bar with hamburger toggle (`☰`), Weight-Scalpel masthead, direct cross-experiment switcher (`Exp 01 · Probing`, `Exp 02 · Pruning`, `Exp 03 · WSP`), `← Prev` / `Next →` section buttons, `Print / PDF`, and `↑ Top`.
+  - Accessible slide-out hamburger drawer (`Esc`/backdrop close) containing Cross-Experiment links, Report Section Table of Contents, direct Figure & Table anchor jumps (auto-switching tabs + smooth scroll), Markdown report link, and GitHub repository link.
+  - Bottom academic section pagination footer (`Previous Section` / `Section X of N` / `Next Section`) and `@media print` academic stylesheet.
+- Integrated into [`src/weight_scalpel/exp03_weight_space_programming/dashboard.py`](../src/weight_scalpel/exp03_weight_space_programming/dashboard.py) and [`src/weight_scalpel/exp02_domain_pruning/dashboard.py`](../src/weight_scalpel/exp02_domain_pruning/dashboard.py), and regenerated both HTML dashboards.
+
+---
