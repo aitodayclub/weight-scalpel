@@ -403,3 +403,21 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Regenerated [`results/exp02_domain_pruning/pruning_dashboard.html`](../results/exp02_domain_pruning/pruning_dashboard.html).
 
 ---
+
+### [MH-019] Executive Healthcare Task-Class & Clinical Persona Readiness Breakdown (Dashboard + Report)
+
+- **Timestamp:** `2026-12-14 12:12 IST (+05:30)`
+- **Change Type:** `Executive Reporting & Stakeholder Dashboard Feature (Experiment 02)`
+- **Status:** `Completed`
+
+#### User Request Captured
+- Clearly separate Healthcare performance into explicit **clinical task classes mapped to real healthcare personas** (Doctors/Scribes — Clinical SOAP Summarization; Physicians/Researchers — Biomedical Q&A; Nurses/Care Coordinators — Human-Readable Medical Fact Extraction; Hospital IT/EHR — Strict JSON Serialization) so customers and leadership can immediately see:
+  - Non-JSON clinician workflows remain intact (`+1.9 pp` on `S4`, `-0.5 pp` on `S5`, `-1.8 pp` on `S3`), while
+  - Strict JSON extraction drops (`-68.8 pp`) specifically because raw JSON shares formal-syntax circuits with Python & SQL.
+
+#### Mapping to Project Artifacts
+- Added **Tab 2: Healthcare Persona & Task-Class Readiness** + split Clinician (Non-JSON) vs. Strict JSON bars in Tab 1 of [`src/weight_scalpel/exp02_domain_pruning/dashboard.py`](../src/weight_scalpel/exp02_domain_pruning/dashboard.py).
+- Added the **Healthcare Persona & Task-Class Readiness Table** to [`src/weight_scalpel/exp02_domain_pruning/report.py`](../src/weight_scalpel/exp02_domain_pruning/report.py).
+- Regenerated [`results/exp02_domain_pruning/pruning_dashboard.html`](../results/exp02_domain_pruning/pruning_dashboard.html) & [`results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md`](../results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md).
+
+---

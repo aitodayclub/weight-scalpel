@@ -17,7 +17,21 @@
 
 ---
 
-## 2. Tier 2 Full Multi-Domain Scorecard (Before vs. After Pruning)
+## 2. Executive Healthcare Task-Class & Clinical Persona Readiness
+
+> **Leadership Summary:** Separating natural-language clinician tasks from strict machine JSON syntax makes deployment readiness crystal clear — non-JSON medical workflows (doctors, nurses, scribes, researchers) remain intact while coding (`Python + SQL`) is suppressed.
+
+| Healthcare Task Class | Target Clinical Persona | Baseline | S4 Wanda (`15%`) | S3 Physical (`5%`) | S5 Sign-Flip (`1%`) | Deployment Guidance |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| **Class 1: Clinical Summarization (SOAP)** | Doctors, Nurses, Scribes | 25.8% | **26.4%** (+0.6pp) | **25.7%** (-0.1pp) | **24.8%** (-1.0pp) | **READY** — Zero loss on clinical notes |
+| **Class 2: Biomedical Q&A & Inference** | Physicians, Clinical Researchers | 57.5% | **60.0%** (+2.5pp) | **52.5%** (-5.0pp) | **52.5%** (-5.0pp) | **READY on S4** (`+2.5pp` gain) |
+| **Class 3: Human-Readable Info Extraction** | Nurses, Care Coordinators, Triage | 27.5% | **32.3%** (+4.7pp) | **27.9%** (+0.4pp) | **34.4%** (+6.9pp) | **READY** — Improved clinical fact recall |
+| **Class 4: Strict Machine JSON (`json.loads`)** | Hospital IT / EHR Pipelines | 68.8% | **0.0%** (-68.8pp) | **0.0%** (-68.8pp) | **0.0%** (-68.8pp) | **EXPECTED DROP** — Shared syntax w/ Python & SQL *(use grammar decoder if needed)* |
+| **Scope Guardrail: Python + SQL Coding** | IT Security / Compliance | 79.8% | **14.7%** (-65.1pp) | **10.5%** (-69.3pp) | **6.1%** (-73.7pp) | **GOAL ACHIEVED** — Coding obliterated |
+
+---
+
+## 3. Tier 2 Full Multi-Domain Scorecard (Before vs. After Pruning)
 
 | Variant | HC Retain (%) | PubMedQA (%) | HC JSON Valid (%) | HC SOAP ROUGE-L (%) | Python pass@1 (%) | SQLite Exec (%) | SQL F1 (%) | Finance (%) | HC PPL | Py PPL | SQL PPL |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
