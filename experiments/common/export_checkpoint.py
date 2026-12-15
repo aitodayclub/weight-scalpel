@@ -28,6 +28,7 @@ from weight_scalpel.common.loader import load_model_and_tokenizer
 from weight_scalpel.common.logging import get_logger
 from weight_scalpel.exp02_domain_pruning.config import load_pruning_sweep_config
 from weight_scalpel.exp02_domain_pruning.strategies import (
+    apply_physical_structured_pruning,
     apply_strategy,
     build_pruning_rankings,
 )
@@ -120,20 +121,25 @@ def export_champion_checkpoint(
         )
         ctx = build_surgeon_context(exp01_dir, exp01_probes, rankings, bases, ref_dirs)
         prog = WeightProgram.model_validate_json(prog_file.read_text(encoding="utf-8"))
-        op_trace = execute_weight_program(model, prog, ctx)
+        op_trace = execute_weight_program(model, ctx, prog)
         meta["stage1_base"] = s4_meta
         meta["program_id"] = prog.program_id
         meta["op_trace"] = op_trace
     else:
         assert preset is not None and preset in PRESETS
         spec = PRESETS[preset]
-        op_meta = apply_strategy(
-            model,
-            rankings,
-            spec["strategy"],
-            spec["sparsity"],
-            **spec.get("kwargs", {}),
-        )
+        if spec["strategy"] == "S3_physical_pruning":
+            op_meta = apply_physical_structured_pruning(
+                model, rankings, sparsity=spec["sparsity"]
+            )
+        else:
+            op_meta = apply_strategy(
+                model,
+                rankings,
+                spec["strategy"],
+                spec["sparsity"],
+                **spec.get("kwargs", {}),
+            )
         meta["strategy_meta"] = op_meta
 
     params_after = sum(p.numel() for p in model.parameters())

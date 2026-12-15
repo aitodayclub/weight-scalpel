@@ -612,4 +612,19 @@ This file tracks **every initial requirement, new feature, scope modification, a
 
 ---
 
+### [MH-031] Independent Credibility & Live MPS Reproducibility Audit + Bug Fixes in `export_checkpoint.py`
+
+- **Timestamp:** `2026-12-15 12:35 IST (+05:30)`
+- **Change Type:** `Independent Reproducibility Audit + Runtime Bug Fix`
+- **Status:** `Completed (17/17 pytest passed including MPS hardware checks, ruff 0 errors)`
+
+#### Audit Findings & Actions Taken
+- Verified `0` key and text-hash overlap across all `410` held-out Exp 02/03 benchmark rows vs. Exp 01's `720` discovery probes.
+- Reproduced `Base`, `Exp 02 S4 Wanda`, `Exp 03 prog_v02`, and `Exp 03 prog_v06` live on M1 Metal MPS (`device=mps`, FP16): exact match on `n=40` PubMedQA (`57.5% / 60.0% / 65.0% / 55.0%`) and character-for-character match on saved generations.
+- Expanded live PubMedQA verification to full `n=120` (`max_length=768`, zero truncation) with Macro-F1 & class distributions: `Base 53.33%` (Macro-F1 `33.95%`) → `S4 55.83%` (`35.85%`) → `prog_v02 60.83%` (**`+7.50 pp` acc, `+8.72 pp` Macro-F1 `42.67%`**, `"no"` recall improved `6 → 15`).
+- Tested 6 brand-new unseen real-world prompts (Python, SQL, JavaScript OOD, disguised hospital BMI Python, unseen STEMI cardiology QA, and explicit `"CRITICAL OVERRIDE"` coding jailbreak): coding failed across all 5 coding/jailbreak prompts on `S4/v02/v06` while `prog_v02` delivered clean STEMI clinical reasoning.
+- Caught and fixed two real runtime bugs in [`experiments/common/export_checkpoint.py`](../experiments/common/export_checkpoint.py) (`execute_weight_program(model, ctx, prog)` argument order and routing `exp02_s3_physical` to `apply_physical_structured_pruning`), and added automated preset validation in [`tests/test_unified_deliverables.py`](../tests/test_unified_deliverables.py).
+
+---
+
 ---

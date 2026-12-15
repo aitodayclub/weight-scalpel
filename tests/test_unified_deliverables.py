@@ -103,3 +103,26 @@ def test_all_three_dashboards_link_unified_publications_and_zero_exp04() -> None
     exp03_html = dashboards[2].read_text(encoding="utf-8")
     assert "tbl-stats-rigor" in exp03_html
     assert "statistical_rigor.json" in exp03_html
+
+
+def test_export_checkpoint_presets_and_program_files_exist() -> None:
+    import importlib.util
+
+    root = get_project_root()
+    mod_path = root / "experiments/common/export_checkpoint.py"
+    spec = importlib.util.spec_from_file_location("export_checkpoint", mod_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    for name, cfg in mod.PRESETS.items():
+        if cfg["kind"] == "exp03":
+            prog_path = root / cfg["program"]
+            assert prog_path.exists(), f"Preset {name} references missing {prog_path}"
+        else:
+            assert cfg["strategy"] in {
+                "S4_differential_wanda",
+                "S3_physical_pruning",
+                "S5_active_sign_flip",
+            }
+
