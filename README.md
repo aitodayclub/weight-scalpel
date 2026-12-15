@@ -25,7 +25,7 @@
 | **[Experiment 02 — Selective Coding Pruning & Weight Surgery](./docs/experiments/exp02_domain_pruning/EXP02_PRUNING_DESIGN.md)** | Zero-retraining causal pruning of **Python + SQL** circuits across **7 pruning & weight-surgery strategies (`S1–S7`) + 2 controls (`C1–C2`)**, evaluated before vs. after on strictly disjoint Healthcare, Python (`HumanEval`/`MBPP pass@1`), SQL (`SQLite Exec`), and Finance benchmarks. | • [Interactive 5-Tab Pareto, Persona & Diff HTML](./results/exp02_domain_pruning/pruning_dashboard.html)<br>• [Pruning Analysis Report (MD)](./results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md)<br>• [Tier 1 Dose-Response Sweep CSV](./results/exp02_domain_pruning/tier1_sweep.csv)<br>• [Tier 2 Full Generative Finalists JSON](./results/exp02_domain_pruning/tier2_finalists.json) | **Completed** |
 | **[Experiment 03 — Antigravity Weight-Space Programming (WSP)](./docs/experiments/exp03_weight_space_programming/EXP03_WSP_DESIGN.md)** | Live **LLM-as-Weight-Surgeon** loop on top of `S4 Differential Wanda (15%)`: closed-form Healthcare-orthogonal SVD subspace surgery (`max error 1e-7`), pure-HC neuron boosting, and onset-calibrated **weight-baked coding refusal** (zero retraining, zero system prompt). | • [Interactive 4-Tab 3-Stage Progression & Surgeon Log HTML](./results/exp03_weight_space_programming/wsp_dashboard.html)<br>• [WSP Analysis Report (MD)](./results/exp03_weight_space_programming/WSP_ANALYSIS_REPORT.md)<br>• [Antigravity Live Surgeon Audit Log (JSONL)](./results/exp03_weight_space_programming/surgeon_log.jsonl)<br>• [Tier 2 3-Stage Results JSON](./results/exp03_weight_space_programming/wsp_tier2_results.json) | **Completed** |
 
-> **Audit Trail:** Every hypothesis, pivot, discovery, and feature change is logged chronologically with IST timestamps in [`docs/MAPPING_HISTORY.md`](./docs/MAPPING_HISTORY.md) (`MH-001` → `MH-029`).
+> **Audit Trail:** Every hypothesis, pivot, discovery, and feature change is logged chronologically with IST timestamps in [`docs/MAPPING_HISTORY.md`](./docs/MAPPING_HISTORY.md) (`MH-001` → `MH-030`).
 
 ---
 
@@ -107,7 +107,7 @@ weight-scalpel/
 │   └── manifests/                         # Zero-leakage manifests (tracked)
 ├── docs/
 │   ├── PROJECT_SPEC.md                    # Master research vision across experiments
-│   ├── MAPPING_HISTORY.md                 # Append-only timestamped audit log (MH-001 -> MH-028)
+│   ├── MAPPING_HISTORY.md                 # Append-only timestamped audit log (MH-001 -> MH-030)
 │   ├── weight_scalpel_whitepaper.docx     # Unified 3-Experiment IEEE White Paper (10 figures)
 │   ├── weight_scalpel_presentation.pdf    # Unified 16-Slide 16:9 Video Walkthrough Deck
 │   ├── whitepaper_figures/                # 10 300-DPI publication figures (Exp 01-03)
@@ -118,14 +118,15 @@ weight-scalpel/
 ├── experiments/                           # Runnable CLI entrypoints grouped by experiment
 │   ├── common/
 │   │   ├── download_model.py
+│   │   ├── run_statistical_audit.py       # Wilson 95% CIs, Fisher exact p-values & MDE power
+│   │   ├── export_checkpoint.py           # Standalone HF .safetensors checkpoint exporter
 │   │   ├── build_whitepaper.py            # Unified 3-Experiment White Paper DOCX builder
 │   │   └── build_presentation.py          # Unified 16-Slide Video Walkthrough PDF builder
 │   ├── exp01_activation_probing/
 │   │   ├── prepare_probes.py
 │   │   ├── run_probing.py
 │   │   ├── inspect_neuron.py
-│   │   ├── build_whitepaper.py
-│   │   └── build_presentation.py
+│   │   └── build_probing_dashboard.py
 │   ├── exp02_domain_pruning/
 │   │   ├── prepare_benchmarks.py
 │   │   ├── run_baseline.py
@@ -148,12 +149,13 @@ weight-scalpel/
 └── tests/
     ├── test_exp01_activation_probing.py
     ├── test_exp02_domain_pruning.py
-    └── test_exp03_weight_space_programming.py
+    ├── test_exp03_weight_space_programming.py
+    └── test_unified_deliverables.py
 ```
 
 ---
 
-## Reproducing Both Experiments (`uv`, Local Apple Silicon / CUDA)
+## Reproducing All 3 Experiments (`uv`, Local Apple Silicon / CUDA)
 
 ```bash
 # 1. Sync environment & download local Qwen/Qwen3-1.7B
@@ -163,8 +165,7 @@ uv run python experiments/common/download_model.py
 # 2. Experiment 01 — Mechanistic Activation Probing & Soft Neuron Atlas
 uv run python experiments/exp01_activation_probing/prepare_probes.py
 uv run python experiments/exp01_activation_probing/run_probing.py
-uv run python experiments/exp01_activation_probing/build_whitepaper.py
-uv run python experiments/exp01_activation_probing/build_presentation.py
+uv run python experiments/exp01_activation_probing/build_probing_dashboard.py
 
 # 3. Experiment 02 — Selective Coding (Python + SQL) Pruning & Weight Surgery
 uv run python experiments/exp02_domain_pruning/prepare_benchmarks.py

@@ -9,13 +9,11 @@ description = "Weight-Scalpel: Mechanistic Activation Probing & Selective Domain
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 dependencies = [
-    "accelerate>=1.0.0",
     "datasets>=3.2.0",
     "huggingface-hub>=0.29.0",
     "matplotlib>=3.9.0",
     "numpy>=1.26.0",
     "pandas>=2.2.0",
-    "plotly>=5.24.0",
     "pyarrow>=18.0.0",
     "pydantic>=2.9.0",
     "python-docx>=1.2.0",
@@ -24,7 +22,6 @@ dependencies = [
     "safetensors>=0.4.5",
     "scikit-learn>=1.5.0",
     "scipy>=1.14.0",
-    "seaborn>=0.13.0",
     "sqlparse>=0.5.0",
     "tokenizers>=0.21.0",
     "torch>=2.5.0",
@@ -34,8 +31,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "ipykernel>=6.29.0",
-    "jupyterlab>=4.3.0",
     "pytest>=8.3.0",
     "ruff>=0.7.0",
 ]
@@ -61,7 +56,6 @@ select = ["E", "F", "I", "UP", "B"]
 "src/weight_scalpel/exp01_activation_probing/report.py" = ["E501"]
 "src/weight_scalpel/exp01_activation_probing/contrast_sets.py" = ["E501"]
 "src/weight_scalpel/exp01_activation_probing/whitepaper.py" = ["E501"]
-"src/weight_scalpel/exp01_activation_probing/presentation.py" = ["E501"]
 "src/weight_scalpel/exp02_domain_pruning/dashboard.py" = ["E501"]
 "src/weight_scalpel/exp02_domain_pruning/report.py" = ["E501"]
 "src/weight_scalpel/exp02_domain_pruning/benchmarks.py" = ["E501"]

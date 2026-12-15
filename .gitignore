@@ -27,5 +27,6 @@ results/**/exported_checkpoints/
 
 # OS / Editor / Jupyter
 .DS_Store
+.vscode/
 .ipynb_checkpoints/
 .env

@@ -596,4 +596,20 @@ This file tracks **every initial requirement, new feature, scope modification, a
 
 ---
 
+### [MH-030] Setup & Repository Cleanup: Remove Superseded Scripts, Unused Dependencies, Empty Directories & Caches
+
+- **Timestamp:** `2026-12-15 11:07 IST (+05:30)`
+- **Change Type:** `Repository & Dependency Hygiene Cleanup`
+- **Status:** `Completed (uv lock synced, ruff 0 errors, pytest 13/13 passed)`
+
+#### User Request Captured
+- Clean up the repository setup and remove unused scripts, dead dependencies, empty folders, and stray caches.
+
+#### Mapping to Project Artifacts
+- Removed superseded Exp-01-only publication scripts/module (`experiments/exp01_activation_probing/build_whitepaper.py`, `experiments/exp01_activation_probing/build_presentation.py`, `src/weight_scalpel/exp01_activation_probing/presentation.py`) now cleanly replaced by `experiments/common/build_{whitepaper,presentation}.py` & `src/weight_scalpel/common/{whitepaper,presentation}.py`.
+- Removed unused dependencies (`accelerate`, `plotly`, `seaborn`, `ipykernel`, `jupyterlab`) and stale ruff ignore entry from [`pyproject.toml`](../pyproject.toml) and refreshed `uv.lock`.
+- Removed empty `notebooks/` folder, `.DS_Store` files, and stray caches; added `.vscode/` to [`.gitignore`](../.gitignore); synced directory map and reproduction commands in [`README.md`](../README.md).
+
+---
+
 ---
