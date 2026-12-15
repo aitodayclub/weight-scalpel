@@ -495,6 +495,10 @@ def academic_nav_html(
               onclick="wsStepSection(1)" title="Next section (Alt+Right)">
         <span class="ws-hide-sm">Next</span> &rarr;
       </button>
+      <a class="ws-btn ws-hide-sm" href="../../docs/weight_scalpel_presentation.pdf"
+         target="_blank" rel="noopener" title="Open 16-slide 16:9 Video Walkthrough Deck (PDF)">
+        Slides (PDF)
+      </a>
       <button type="button" class="ws-btn ws-btn-primary ws-hide-sm"
               onclick="window.print()" title="Print or save academic PDF">
         Print / PDF
@@ -528,6 +532,18 @@ def academic_nav_html(
     <div class="ws-drawer-group">
       <div class="ws-drawer-label">Direct Table &amp; Figure Jumps</div>
       {drawer_anchors}
+    </div>
+
+    <div class="ws-drawer-group">
+      <div class="ws-drawer-label">Unified Publication Deliverables (Exp 01&ndash;03)</div>
+      <a class="ws-drawer-item" href="../../docs/weight_scalpel_whitepaper.docx"
+         target="_blank" rel="noopener">
+        <span class="ws-drawer-num">&#128196;</span><span>Unified 3-Exp White Paper (DOCX)</span>
+      </a>
+      <a class="ws-drawer-item" href="../../docs/weight_scalpel_presentation.pdf"
+         target="_blank" rel="noopener">
+        <span class="ws-drawer-num">&#127916;</span><span>16-Slide Video Presentation Deck (PDF)</span>
+      </a>
     </div>
 
     <div class="ws-drawer-group">

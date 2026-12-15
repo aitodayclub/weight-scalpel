@@ -54,6 +54,9 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
+"src/weight_scalpel/common/academic_nav.py" = ["E501"]
+"src/weight_scalpel/common/whitepaper.py" = ["E501"]
+"src/weight_scalpel/common/presentation.py" = ["E501"]
 "src/weight_scalpel/exp01_activation_probing/dashboard.py" = ["E501"]
 "src/weight_scalpel/exp01_activation_probing/report.py" = ["E501"]
 "src/weight_scalpel/exp01_activation_probing/contrast_sets.py" = ["E501"]

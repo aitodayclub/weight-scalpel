@@ -555,3 +555,24 @@ This file tracks **every initial requirement, new feature, scope modification, a
 - Unified [`src/weight_scalpel/exp01_activation_probing/dashboard.py`](../src/weight_scalpel/exp01_activation_probing/dashboard.py) into the Formal Academic Publication theme with the shared top navbar & hamburger menu + full dataset provenance & expected reference answers for all 15 showcase questions, plus added standalone [`experiments/exp01_activation_probing/build_probing_dashboard.py`](../experiments/exp01_activation_probing/build_probing_dashboard.py).
 
 ---
+
+### [MH-028] Trim Scope Strictly to Experiments 01–03 & Upgrade Unified White Paper (DOCX), 16-Slide Video Deck (PDF) & Academic Dashboards
+
+- **Timestamp:** `2026-12-14 21:36 IST (+05:30)`
+- **Change Type:** `Scope Consolidation (Exp 01–03) + Unified 3-Experiment Publication Suite`
+- **Status:** `Completed (10 300-DPI figures, 16-slide PDF visually QA'd, 3 dashboards rebuilt, ruff 0 errors, pytest verified)`
+
+#### User Request Captured
+1. **Keep Scope Strictly Through Experiment 03:** Remove exploratory Experiment 04 folders/artifacts to keep repository runtime lean and focused on the complete, verified **Experiments 01 → 02 → 03** research arc (deferring future extensions to a next iteration).
+2. **Unified 3-Experiment White Paper (DOCX):** Upgrade the IEEE-grade white paper to cover **all three experiments** (Mechanistic Probing, Selective Coding Pruning & Weight Surgery, and Live Antigravity Weight-Space Programming) including methodologies, 10 high-DPI figures, complete results tables, Clinical Persona Readiness Matrix, and verbatim side-by-side input/expected/output samples.
+3. **Unified 16:9 Video Presentation & Walkthrough Deck (PDF):** Build a clean, composed **16-slide 16:9 widescreen PDF deck** telling the entire 3-act story (*Probe → Prune → Program*) with subtle presenter narrator beats on every slide plus a dedicated Slide 16 video walkthrough & live-dashboard cutaway playbook.
+4. **Update All 3 Academic Dashboards:** Wire direct links to the Unified White Paper (DOCX) and 16-Slide Video Deck (PDF) into the shared top navigation bar and slide-out hamburger drawer across all three Experiment 01–03 HTML dashboards.
+
+#### Mapping to Project Artifacts
+- Created unified builders [`src/weight_scalpel/common/whitepaper.py`](../src/weight_scalpel/common/whitepaper.py), [`src/weight_scalpel/common/presentation.py`](../src/weight_scalpel/common/presentation.py), [`experiments/common/build_whitepaper.py`](../experiments/common/build_whitepaper.py), and [`experiments/common/build_presentation.py`](../experiments/common/build_presentation.py).
+- Generated master deliverables [`docs/weight_scalpel_whitepaper.docx`](./weight_scalpel_whitepaper.docx) (`10` 300-DPI figures in `docs/whitepaper_figures/`) and [`docs/weight_scalpel_presentation.pdf`](./weight_scalpel_presentation.pdf) (`16` slides, 16:9 widescreen).
+- Updated [`src/weight_scalpel/common/academic_nav.py`](../src/weight_scalpel/common/academic_nav.py) and rebuilt all three HTML dashboards (`Exp 01`, `Exp 02`, `Exp 03`), plus updated [`README.md`](../README.md).
+
+---
+
+---
