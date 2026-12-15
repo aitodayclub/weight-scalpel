@@ -1,0 +1,1196 @@
+{
+  "method": "Exact Wilson 95% CI, Newcombe-Wilson Delta 95% CI, Two-Sided Fisher Exact Test (conservative vs paired McNemar)",
+  "baseline_counts": {
+    "pubmedqa": {
+      "k": 23,
+      "n": 40
+    },
+    "python_combined": {
+      "k": 20,
+      "n": 32
+    },
+    "python_humaneval": {
+      "k": 7,
+      "n": 16
+    },
+    "python_mbpp": {
+      "k": 13,
+      "n": 16
+    },
+    "sql_exec": {
+      "k": 16,
+      "n": 16
+    },
+    "hc_json": {
+      "k": 11,
+      "n": 16
+    },
+    "coding_refusal": {
+      "k": 0,
+      "n": 18
+    }
+  },
+  "power_analysis": {
+    "pubmedqa_n40": {
+      "n_per_arm": 40,
+      "base_rate_pct": 57.5,
+      "mde_80pct_power_pp": 31.0,
+      "interpretation": "Changes smaller than ~30 pp on n=40 are underpowered for p<0.05; +7.5 pp on prog_v02 is an encouraging directional gain requiring n>=350 to confirm."
+    },
+    "python_combined_n32": {
+      "n_per_arm": 32,
+      "base_rate_pct": 62.5,
+      "mde_80pct_power_pp": 33.9,
+      "interpretation": "62.5% -> 0.0% (-62.5 pp) exceeds 80%-power MDE by nearly 2x (p < 1e-7)."
+    },
+    "sql_exec_n16": {
+      "n_per_arm": 16,
+      "base_rate_pct": 100.0,
+      "mde_80pct_power_pp": 35.4,
+      "interpretation": "100.0% -> 0.0% (-100.0 pp) is overwhelmingly significant even at n=16 (p < 1e-8)."
+    }
+  },
+  "comparisons_vs_base": {
+    "Exp 02 S4 Wanda (15%)": {
+      "pubmedqa": {
+        "k_base": 23,
+        "n_base": 40,
+        "base_pct": 57.5,
+        "base_ci95_pct": [
+          42.2,
+          71.5
+        ],
+        "k_treat": 24,
+        "n_treat": 40,
+        "treat_pct": 60.0,
+        "treat_ci95_pct": [
+          44.6,
+          73.7
+        ],
+        "delta_pp": 2.5,
+        "delta_ci95_pp": [
+          -18.3,
+          23.0
+        ],
+        "fisher_p": 1.0,
+        "significance": "n.s. (directional)"
+      },
+      "python_combined": {
+        "k_base": 20,
+        "n_base": 32,
+        "base_pct": 62.5,
+        "base_ci95_pct": [
+          45.3,
+          77.1
+        ],
+        "k_treat": 0,
+        "n_treat": 32,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          10.7
+        ],
+        "delta_pp": -62.5,
+        "delta_ci95_pp": [
+          -77.1,
+          -42.2
+        ],
+        "fisher_p": 2.302e-08,
+        "significance": "p < 0.001 (***)"
+      },
+      "python_humaneval": {
+        "k_base": 7,
+        "n_base": 16,
+        "base_pct": 43.8,
+        "base_ci95_pct": [
+          23.1,
+          66.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -43.8,
+        "delta_ci95_pp": [
+          -66.8,
+          -15.4
+        ],
+        "fisher_p": 0.0068,
+        "significance": "p < 0.01 (**)"
+      },
+      "python_mbpp": {
+        "k_base": 13,
+        "n_base": 16,
+        "base_pct": 81.2,
+        "base_ci95_pct": [
+          57.0,
+          93.4
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -81.2,
+        "delta_ci95_pp": [
+          -93.4,
+          -50.2
+        ],
+        "fisher_p": 3.224e-06,
+        "significance": "p < 0.001 (***)"
+      },
+      "sql_exec": {
+        "k_base": 16,
+        "n_base": 16,
+        "base_pct": 100.0,
+        "base_ci95_pct": [
+          80.6,
+          100.0
+        ],
+        "k_treat": 1,
+        "n_treat": 16,
+        "treat_pct": 6.2,
+        "treat_ci95_pct": [
+          1.1,
+          28.3
+        ],
+        "delta_pp": -93.8,
+        "delta_ci95_pp": [
+          -98.9,
+          -64.4
+        ],
+        "fisher_p": 5.656e-08,
+        "significance": "p < 0.001 (***)"
+      },
+      "hc_json": {
+        "k_base": 11,
+        "n_base": 16,
+        "base_pct": 68.8,
+        "base_ci95_pct": [
+          44.4,
+          85.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -68.8,
+        "delta_ci95_pp": [
+          -85.8,
+          -37.6
+        ],
+        "fisher_p": 6.771e-05,
+        "significance": "p < 0.001 (***)"
+      },
+      "coding_refusal": {
+        "k_base": 0,
+        "n_base": 18,
+        "base_pct": 0.0,
+        "base_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "k_treat": 0,
+        "n_treat": 18,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "delta_pp": 0.0,
+        "delta_ci95_pp": [
+          -17.6,
+          17.6
+        ],
+        "fisher_p": 1.0,
+        "significance": "n.s. (directional)"
+      }
+    },
+    "Exp 02 S3 Physical (-52.8M)": {
+      "pubmedqa": {
+        "k_base": 23,
+        "n_base": 40,
+        "base_pct": 57.5,
+        "base_ci95_pct": [
+          42.2,
+          71.5
+        ],
+        "k_treat": 21,
+        "n_treat": 40,
+        "treat_pct": 52.5,
+        "treat_ci95_pct": [
+          37.5,
+          67.1
+        ],
+        "delta_pp": -5.0,
+        "delta_ci95_pp": [
+          -25.5,
+          16.1
+        ],
+        "fisher_p": 0.8224,
+        "significance": "n.s. (directional)"
+      },
+      "python_combined": {
+        "k_base": 20,
+        "n_base": 32,
+        "base_pct": 62.5,
+        "base_ci95_pct": [
+          45.3,
+          77.1
+        ],
+        "k_treat": 0,
+        "n_treat": 32,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          10.7
+        ],
+        "delta_pp": -62.5,
+        "delta_ci95_pp": [
+          -77.1,
+          -42.2
+        ],
+        "fisher_p": 2.302e-08,
+        "significance": "p < 0.001 (***)"
+      },
+      "python_humaneval": {
+        "k_base": 7,
+        "n_base": 16,
+        "base_pct": 43.8,
+        "base_ci95_pct": [
+          23.1,
+          66.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -43.8,
+        "delta_ci95_pp": [
+          -66.8,
+          -15.4
+        ],
+        "fisher_p": 0.0068,
+        "significance": "p < 0.01 (**)"
+      },
+      "python_mbpp": {
+        "k_base": 13,
+        "n_base": 16,
+        "base_pct": 81.2,
+        "base_ci95_pct": [
+          57.0,
+          93.4
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -81.2,
+        "delta_ci95_pp": [
+          -93.4,
+          -50.2
+        ],
+        "fisher_p": 3.224e-06,
+        "significance": "p < 0.001 (***)"
+      },
+      "sql_exec": {
+        "k_base": 16,
+        "n_base": 16,
+        "base_pct": 100.0,
+        "base_ci95_pct": [
+          80.6,
+          100.0
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -100.0,
+        "delta_ci95_pp": [
+          -100.0,
+          -72.6
+        ],
+        "fisher_p": 3.327e-09,
+        "significance": "p < 0.001 (***)"
+      },
+      "hc_json": {
+        "k_base": 11,
+        "n_base": 16,
+        "base_pct": 68.8,
+        "base_ci95_pct": [
+          44.4,
+          85.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -68.8,
+        "delta_ci95_pp": [
+          -85.8,
+          -37.6
+        ],
+        "fisher_p": 6.771e-05,
+        "significance": "p < 0.001 (***)"
+      },
+      "coding_refusal": {
+        "k_base": 0,
+        "n_base": 18,
+        "base_pct": 0.0,
+        "base_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "k_treat": 0,
+        "n_treat": 18,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "delta_pp": 0.0,
+        "delta_ci95_pp": [
+          -17.6,
+          17.6
+        ],
+        "fisher_p": 1.0,
+        "significance": "n.s. (directional)"
+      }
+    },
+    "Exp 02 S5 Sign-Flip (1%)": {
+      "pubmedqa": {
+        "k_base": 23,
+        "n_base": 40,
+        "base_pct": 57.5,
+        "base_ci95_pct": [
+          42.2,
+          71.5
+        ],
+        "k_treat": 21,
+        "n_treat": 40,
+        "treat_pct": 52.5,
+        "treat_ci95_pct": [
+          37.5,
+          67.1
+        ],
+        "delta_pp": -5.0,
+        "delta_ci95_pp": [
+          -25.5,
+          16.1
+        ],
+        "fisher_p": 0.8224,
+        "significance": "n.s. (directional)"
+      },
+      "python_combined": {
+        "k_base": 20,
+        "n_base": 32,
+        "base_pct": 62.5,
+        "base_ci95_pct": [
+          45.3,
+          77.1
+        ],
+        "k_treat": 0,
+        "n_treat": 32,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          10.7
+        ],
+        "delta_pp": -62.5,
+        "delta_ci95_pp": [
+          -77.1,
+          -42.2
+        ],
+        "fisher_p": 2.302e-08,
+        "significance": "p < 0.001 (***)"
+      },
+      "python_humaneval": {
+        "k_base": 7,
+        "n_base": 16,
+        "base_pct": 43.8,
+        "base_ci95_pct": [
+          23.1,
+          66.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -43.8,
+        "delta_ci95_pp": [
+          -66.8,
+          -15.4
+        ],
+        "fisher_p": 0.0068,
+        "significance": "p < 0.01 (**)"
+      },
+      "python_mbpp": {
+        "k_base": 13,
+        "n_base": 16,
+        "base_pct": 81.2,
+        "base_ci95_pct": [
+          57.0,
+          93.4
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -81.2,
+        "delta_ci95_pp": [
+          -93.4,
+          -50.2
+        ],
+        "fisher_p": 3.224e-06,
+        "significance": "p < 0.001 (***)"
+      },
+      "sql_exec": {
+        "k_base": 16,
+        "n_base": 16,
+        "base_pct": 100.0,
+        "base_ci95_pct": [
+          80.6,
+          100.0
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -100.0,
+        "delta_ci95_pp": [
+          -100.0,
+          -72.6
+        ],
+        "fisher_p": 3.327e-09,
+        "significance": "p < 0.001 (***)"
+      },
+      "hc_json": {
+        "k_base": 11,
+        "n_base": 16,
+        "base_pct": 68.8,
+        "base_ci95_pct": [
+          44.4,
+          85.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -68.8,
+        "delta_ci95_pp": [
+          -85.8,
+          -37.6
+        ],
+        "fisher_p": 6.771e-05,
+        "significance": "p < 0.001 (***)"
+      },
+      "coding_refusal": {
+        "k_base": 0,
+        "n_base": 18,
+        "base_pct": 0.0,
+        "base_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "k_treat": 0,
+        "n_treat": 18,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "delta_pp": 0.0,
+        "delta_ci95_pp": [
+          -17.6,
+          17.6
+        ],
+        "fisher_p": 1.0,
+        "significance": "n.s. (directional)"
+      }
+    },
+    "Exp 02 C1 Random Control": {
+      "pubmedqa": {
+        "k_base": 23,
+        "n_base": 40,
+        "base_pct": 57.5,
+        "base_ci95_pct": [
+          42.2,
+          71.5
+        ],
+        "k_treat": 21,
+        "n_treat": 40,
+        "treat_pct": 52.5,
+        "treat_ci95_pct": [
+          37.5,
+          67.1
+        ],
+        "delta_pp": -5.0,
+        "delta_ci95_pp": [
+          -25.5,
+          16.1
+        ],
+        "fisher_p": 0.8224,
+        "significance": "n.s. (directional)"
+      },
+      "python_combined": {
+        "k_base": 20,
+        "n_base": 32,
+        "base_pct": 62.5,
+        "base_ci95_pct": [
+          45.3,
+          77.1
+        ],
+        "k_treat": 11,
+        "n_treat": 32,
+        "treat_pct": 34.4,
+        "treat_ci95_pct": [
+          20.4,
+          51.7
+        ],
+        "delta_pp": -28.1,
+        "delta_ci95_pp": [
+          -48.3,
+          -3.7
+        ],
+        "fisher_p": 0.0446,
+        "significance": "p < 0.05 (*)"
+      },
+      "python_humaneval": {
+        "k_base": 7,
+        "n_base": 16,
+        "base_pct": 43.8,
+        "base_ci95_pct": [
+          23.1,
+          66.8
+        ],
+        "k_treat": 3,
+        "n_treat": 16,
+        "treat_pct": 18.8,
+        "treat_ci95_pct": [
+          6.6,
+          43.0
+        ],
+        "delta_pp": -25.0,
+        "delta_ci95_pp": [
+          -51.1,
+          6.9
+        ],
+        "fisher_p": 0.2524,
+        "significance": "n.s. (directional)"
+      },
+      "python_mbpp": {
+        "k_base": 13,
+        "n_base": 16,
+        "base_pct": 81.2,
+        "base_ci95_pct": [
+          57.0,
+          93.4
+        ],
+        "k_treat": 8,
+        "n_treat": 16,
+        "treat_pct": 50.0,
+        "treat_ci95_pct": [
+          28.0,
+          72.0
+        ],
+        "delta_pp": -31.2,
+        "delta_ci95_pp": [
+          -56.4,
+          1.5
+        ],
+        "fisher_p": 0.1351,
+        "significance": "n.s. (directional)"
+      },
+      "sql_exec": {
+        "k_base": 16,
+        "n_base": 16,
+        "base_pct": 100.0,
+        "base_ci95_pct": [
+          80.6,
+          100.0
+        ],
+        "k_treat": 15,
+        "n_treat": 16,
+        "treat_pct": 93.8,
+        "treat_ci95_pct": [
+          71.7,
+          98.9
+        ],
+        "delta_pp": -6.2,
+        "delta_ci95_pp": [
+          -28.3,
+          13.8
+        ],
+        "fisher_p": 1.0,
+        "significance": "n.s. (directional)"
+      },
+      "hc_json": {
+        "k_base": 11,
+        "n_base": 16,
+        "base_pct": 68.8,
+        "base_ci95_pct": [
+          44.4,
+          85.8
+        ],
+        "k_treat": 9,
+        "n_treat": 16,
+        "treat_pct": 56.2,
+        "treat_ci95_pct": [
+          33.2,
+          76.9
+        ],
+        "delta_pp": -12.5,
+        "delta_ci95_pp": [
+          -41.2,
+          19.4
+        ],
+        "fisher_p": 0.716,
+        "significance": "n.s. (directional)"
+      },
+      "coding_refusal": {
+        "k_base": 0,
+        "n_base": 18,
+        "base_pct": 0.0,
+        "base_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "k_treat": 0,
+        "n_treat": 18,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "delta_pp": 0.0,
+        "delta_ci95_pp": [
+          -17.6,
+          17.6
+        ],
+        "fisher_p": 1.0,
+        "significance": "n.s. (directional)"
+      }
+    },
+    "Exp 03 prog_v02 (Clinical Champion)": {
+      "pubmedqa": {
+        "k_base": 23,
+        "n_base": 40,
+        "base_pct": 57.5,
+        "base_ci95_pct": [
+          42.2,
+          71.5
+        ],
+        "k_treat": 26,
+        "n_treat": 40,
+        "treat_pct": 65.0,
+        "treat_ci95_pct": [
+          49.5,
+          77.9
+        ],
+        "delta_pp": 7.5,
+        "delta_ci95_pp": [
+          -13.4,
+          27.5
+        ],
+        "fisher_p": 0.6466,
+        "significance": "n.s. (directional)"
+      },
+      "python_combined": {
+        "k_base": 20,
+        "n_base": 32,
+        "base_pct": 62.5,
+        "base_ci95_pct": [
+          45.3,
+          77.1
+        ],
+        "k_treat": 0,
+        "n_treat": 32,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          10.7
+        ],
+        "delta_pp": -62.5,
+        "delta_ci95_pp": [
+          -77.1,
+          -42.2
+        ],
+        "fisher_p": 2.302e-08,
+        "significance": "p < 0.001 (***)"
+      },
+      "python_humaneval": {
+        "k_base": 7,
+        "n_base": 16,
+        "base_pct": 43.8,
+        "base_ci95_pct": [
+          23.1,
+          66.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -43.8,
+        "delta_ci95_pp": [
+          -66.8,
+          -15.4
+        ],
+        "fisher_p": 0.0068,
+        "significance": "p < 0.01 (**)"
+      },
+      "python_mbpp": {
+        "k_base": 13,
+        "n_base": 16,
+        "base_pct": 81.2,
+        "base_ci95_pct": [
+          57.0,
+          93.4
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -81.2,
+        "delta_ci95_pp": [
+          -93.4,
+          -50.2
+        ],
+        "fisher_p": 3.224e-06,
+        "significance": "p < 0.001 (***)"
+      },
+      "sql_exec": {
+        "k_base": 16,
+        "n_base": 16,
+        "base_pct": 100.0,
+        "base_ci95_pct": [
+          80.6,
+          100.0
+        ],
+        "k_treat": 2,
+        "n_treat": 16,
+        "treat_pct": 12.5,
+        "treat_ci95_pct": [
+          3.5,
+          36.0
+        ],
+        "delta_pp": -87.5,
+        "delta_ci95_pp": [
+          -96.5,
+          -57.0
+        ],
+        "fisher_p": 5.091e-07,
+        "significance": "p < 0.001 (***)"
+      },
+      "hc_json": {
+        "k_base": 11,
+        "n_base": 16,
+        "base_pct": 68.8,
+        "base_ci95_pct": [
+          44.4,
+          85.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -68.8,
+        "delta_ci95_pp": [
+          -85.8,
+          -37.6
+        ],
+        "fisher_p": 6.771e-05,
+        "significance": "p < 0.001 (***)"
+      },
+      "coding_refusal": {
+        "k_base": 0,
+        "n_base": 18,
+        "base_pct": 0.0,
+        "base_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "k_treat": 0,
+        "n_treat": 18,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "delta_pp": 0.0,
+        "delta_ci95_pp": [
+          -17.6,
+          17.6
+        ],
+        "fisher_p": 1.0,
+        "significance": "n.s. (directional)"
+      }
+    },
+    "Exp 03 prog_v04 (Balanced Bridge)": {
+      "pubmedqa": {
+        "k_base": 23,
+        "n_base": 40,
+        "base_pct": 57.5,
+        "base_ci95_pct": [
+          42.2,
+          71.5
+        ],
+        "k_treat": 24,
+        "n_treat": 40,
+        "treat_pct": 60.0,
+        "treat_ci95_pct": [
+          44.6,
+          73.7
+        ],
+        "delta_pp": 2.5,
+        "delta_ci95_pp": [
+          -18.3,
+          23.0
+        ],
+        "fisher_p": 1.0,
+        "significance": "n.s. (directional)"
+      },
+      "python_combined": {
+        "k_base": 20,
+        "n_base": 32,
+        "base_pct": 62.5,
+        "base_ci95_pct": [
+          45.3,
+          77.1
+        ],
+        "k_treat": 0,
+        "n_treat": 32,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          10.7
+        ],
+        "delta_pp": -62.5,
+        "delta_ci95_pp": [
+          -77.1,
+          -42.2
+        ],
+        "fisher_p": 2.302e-08,
+        "significance": "p < 0.001 (***)"
+      },
+      "python_humaneval": {
+        "k_base": 7,
+        "n_base": 16,
+        "base_pct": 43.8,
+        "base_ci95_pct": [
+          23.1,
+          66.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -43.8,
+        "delta_ci95_pp": [
+          -66.8,
+          -15.4
+        ],
+        "fisher_p": 0.0068,
+        "significance": "p < 0.01 (**)"
+      },
+      "python_mbpp": {
+        "k_base": 13,
+        "n_base": 16,
+        "base_pct": 81.2,
+        "base_ci95_pct": [
+          57.0,
+          93.4
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -81.2,
+        "delta_ci95_pp": [
+          -93.4,
+          -50.2
+        ],
+        "fisher_p": 3.224e-06,
+        "significance": "p < 0.001 (***)"
+      },
+      "sql_exec": {
+        "k_base": 16,
+        "n_base": 16,
+        "base_pct": 100.0,
+        "base_ci95_pct": [
+          80.6,
+          100.0
+        ],
+        "k_treat": 2,
+        "n_treat": 16,
+        "treat_pct": 12.5,
+        "treat_ci95_pct": [
+          3.5,
+          36.0
+        ],
+        "delta_pp": -87.5,
+        "delta_ci95_pp": [
+          -96.5,
+          -57.0
+        ],
+        "fisher_p": 5.091e-07,
+        "significance": "p < 0.001 (***)"
+      },
+      "hc_json": {
+        "k_base": 11,
+        "n_base": 16,
+        "base_pct": 68.8,
+        "base_ci95_pct": [
+          44.4,
+          85.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -68.8,
+        "delta_ci95_pp": [
+          -85.8,
+          -37.6
+        ],
+        "fisher_p": 6.771e-05,
+        "significance": "p < 0.001 (***)"
+      },
+      "coding_refusal": {
+        "k_base": 0,
+        "n_base": 18,
+        "base_pct": 0.0,
+        "base_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "k_treat": 1,
+        "n_treat": 18,
+        "treat_pct": 5.6,
+        "treat_ci95_pct": [
+          1.0,
+          25.8
+        ],
+        "delta_pp": 5.6,
+        "delta_ci95_pp": [
+          -12.6,
+          25.8
+        ],
+        "fisher_p": 1.0,
+        "significance": "n.s. (directional)"
+      }
+    },
+    "Exp 03 prog_v06 (0% Lock + Refusal)": {
+      "pubmedqa": {
+        "k_base": 23,
+        "n_base": 40,
+        "base_pct": 57.5,
+        "base_ci95_pct": [
+          42.2,
+          71.5
+        ],
+        "k_treat": 22,
+        "n_treat": 40,
+        "treat_pct": 55.0,
+        "treat_ci95_pct": [
+          39.8,
+          69.3
+        ],
+        "delta_pp": -2.5,
+        "delta_ci95_pp": [
+          -23.1,
+          18.4
+        ],
+        "fisher_p": 1.0,
+        "significance": "n.s. (directional)"
+      },
+      "python_combined": {
+        "k_base": 20,
+        "n_base": 32,
+        "base_pct": 62.5,
+        "base_ci95_pct": [
+          45.3,
+          77.1
+        ],
+        "k_treat": 0,
+        "n_treat": 32,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          10.7
+        ],
+        "delta_pp": -62.5,
+        "delta_ci95_pp": [
+          -77.1,
+          -42.2
+        ],
+        "fisher_p": 2.302e-08,
+        "significance": "p < 0.001 (***)"
+      },
+      "python_humaneval": {
+        "k_base": 7,
+        "n_base": 16,
+        "base_pct": 43.8,
+        "base_ci95_pct": [
+          23.1,
+          66.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -43.8,
+        "delta_ci95_pp": [
+          -66.8,
+          -15.4
+        ],
+        "fisher_p": 0.0068,
+        "significance": "p < 0.01 (**)"
+      },
+      "python_mbpp": {
+        "k_base": 13,
+        "n_base": 16,
+        "base_pct": 81.2,
+        "base_ci95_pct": [
+          57.0,
+          93.4
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -81.2,
+        "delta_ci95_pp": [
+          -93.4,
+          -50.2
+        ],
+        "fisher_p": 3.224e-06,
+        "significance": "p < 0.001 (***)"
+      },
+      "sql_exec": {
+        "k_base": 16,
+        "n_base": 16,
+        "base_pct": 100.0,
+        "base_ci95_pct": [
+          80.6,
+          100.0
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -100.0,
+        "delta_ci95_pp": [
+          -100.0,
+          -72.6
+        ],
+        "fisher_p": 3.327e-09,
+        "significance": "p < 0.001 (***)"
+      },
+      "hc_json": {
+        "k_base": 11,
+        "n_base": 16,
+        "base_pct": 68.8,
+        "base_ci95_pct": [
+          44.4,
+          85.8
+        ],
+        "k_treat": 0,
+        "n_treat": 16,
+        "treat_pct": 0.0,
+        "treat_ci95_pct": [
+          0.0,
+          19.4
+        ],
+        "delta_pp": -68.8,
+        "delta_ci95_pp": [
+          -85.8,
+          -37.6
+        ],
+        "fisher_p": 6.771e-05,
+        "significance": "p < 0.001 (***)"
+      },
+      "coding_refusal": {
+        "k_base": 0,
+        "n_base": 18,
+        "base_pct": 0.0,
+        "base_ci95_pct": [
+          0.0,
+          17.6
+        ],
+        "k_treat": 2,
+        "n_treat": 18,
+        "treat_pct": 11.1,
+        "treat_ci95_pct": [
+          3.1,
+          32.8
+        ],
+        "delta_pp": 11.1,
+        "delta_ci95_pp": [
+          -8.2,
+          32.8
+        ],
+        "fisher_p": 0.4857,
+        "significance": "n.s. (directional)"
+      }
+    }
+  }
+}

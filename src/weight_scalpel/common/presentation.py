@@ -871,15 +871,15 @@ def build_unified_presentation_pdf(
             0.14,
             0.44,
             0.64,
-            "Honest Limitations & Known Tradeoffs",
+            "Honest Limitations & Statistical Rigor (Fisher Exact)",
             [
-                "Strict Machine JSON Coupling: json.loads() drops from 68.8% -> 0.0% because bracket/schema syntax overlaps with SQL/Python. Mitigation: constrained JSON grammar decoding at inference.",
-                "Linear Refusal Ceiling: W_down linear refusal hits 11.1% on prog_v06 (at 0% HC false refusal) before perplexity rises. Next iteration: nonlinear thresholded SwiGLU gatekeepers.",
-                "Single Scale & Single-Turn Eval: Validated locally on Qwen3-1.7B FP16; scaling to 7B-14B and multi-turn jailbreaks is future work.",
-                "Deterministic Auditability: Every prompt, mask, surgeon program, and hypothesis is logged with timestamps in docs/MAPPING_HISTORY.md.",
+                "Overwhelmingly Significant Coding Effects: Python 62.5% -> 0% (p = 2.3e-8) & SQL 100% -> 0% (p = 3.3e-9) vs. Random C1 SQL p = 1.0.",
+                "Honest Power Bound on Clinical Lift: PubMedQA shows zero degradation (p = 0.65-1.0); confirming prog_v02's +7.5pp gain (n=40) needs n >= 350.",
+                "Strict Machine JSON Coupling: json.loads() drops 68.8% -> 0% (p = 6.8e-5) due to SQL/JSON bracket sharing; use grammar decoding for EHR IT.",
+                "Linear Refusal Ceiling (11.1% on v06, 0% SQL): Next iteration can test nonlinear SwiGLU gatekeepers, OOD languages & 7B+ scale.",
             ],
             accent=PY_COL,
-            body_size=9.2,
+            body_size=8.9,
         )
         _card(
             ax,
@@ -887,15 +887,15 @@ def build_unified_presentation_pdf(
             0.14,
             0.44,
             0.64,
-            "Full GitHub Artifact & Verification Suite",
+            "Full GitHub Artifact, Export & Verification Suite",
             [
-                "3 Unified Formal Academic HTML Dashboards (Exp 01, Exp 02, Exp 03) linked via a shared sticky top navbar & hamburger menu.",
-                "Unified 3-Experiment IEEE White Paper (docs/weight_scalpel_whitepaper.docx) with 10 300-DPI figures & verbatim multi-stage samples.",
-                "Every showcased sample includes Dataset Citation + Row ID + Full Prompt + Expected Gold Answer + Side-by-Side Outputs.",
-                "100% reproducible via uv sync + automated verification (ruff 0 errors + pytest suite across all 3 experiments).",
+                "3 Unified Formal Academic HTML Dashboards (Exp 01, Exp 02, Exp 03) linked via shared top navbar, hamburger menu & full provenance.",
+                "Unified 3-Exp White Paper (DOCX, 10 figures + Wilson 95% CIs) & statistical_rigor.json audit report.",
+                "Standalone HF Checkpoint Exporter (experiments/common/export_checkpoint.py) writes native safetensors for S3/S4/S5 & v02/v04/v06.",
+                "100% reproducible via uv sync + automated verification (ruff 0 errors + full pytest suite incl. deliverable integrity checks).",
             ],
             accent=HC_COL,
-            body_size=9.2,
+            body_size=8.9,
         )
         _save_slide(pdf, fig, 15, preview_dir)
 

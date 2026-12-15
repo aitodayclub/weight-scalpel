@@ -23,6 +23,7 @@ results/**/*.npz
 results/**/*.npy
 results/**/*.parquet
 results/**/showcase_traces.json
+results/**/exported_checkpoints/
 
 # OS / Editor / Jupyter
 .DS_Store

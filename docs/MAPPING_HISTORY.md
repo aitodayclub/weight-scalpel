@@ -575,4 +575,25 @@ This file tracks **every initial requirement, new feature, scope modification, a
 
 ---
 
+### [MH-029] Gap Closure: Exact Statistical Rigor (95% Wilson CIs & Fisher p-Values), Standalone HF Checkpoint Exporter, Duplicate Cleanup & Unified Test Suite
+
+- **Timestamp:** `2026-12-15 11:02 IST (+05:30)`
+- **Change Type:** `Statistical Rigor + Deployment Tooling + Repo Hygiene + Verification Tests`
+- **Status:** `Completed (ruff 0 errors, pytest 13/13 passed, visually QA'd)`
+
+#### User Request Captured
+- Audit and close the high-leverage implementation & result gaps identified across Experiments 01–03:
+  1. Add exact **Wilson 95% confidence intervals, Newcombe-Wilson delta CIs, conservative two-sided Fisher exact p-values, and 80%-power MDE bounds** directly from saved Tier 2 counts (`Python p = 2.30e-8`, `SQL p = 3.33e-9`, `Medical JSON p = 6.77e-5`, `PubMedQA n=40 p = 0.65–1.00` zero degradation / directional lift).
+  2. Add a standalone **HuggingFace Checkpoint Exporter CLI** (`experiments/common/export_checkpoint.py`) to save any Exp 02 (`S4`, `S3`, `S5`) or Exp 03 (`prog_v02`, `prog_v04`, `prog_v06`) champion as native `AutoModelForCausalLM` safetensors.
+  3. Remove stale Exp-01-only duplicate DOCX, PDF, and figures from `docs/experiments/exp01_activation_probing/`.
+  4. Add automated pytest coverage (`tests/test_unified_deliverables.py`) validating statistical invariants, DOCX/PDF/figure integrity, and cross-dashboard links.
+
+#### Mapping to Project Artifacts
+- Added [`src/weight_scalpel/common/stats.py`](../src/weight_scalpel/common/stats.py), [`experiments/common/run_statistical_audit.py`](../experiments/common/run_statistical_audit.py), and [`results/exp03_weight_space_programming/statistical_rigor.json`](../results/exp03_weight_space_programming/statistical_rigor.json).
+- Added [`experiments/common/export_checkpoint.py`](../experiments/common/export_checkpoint.py) and ignored `results/**/exported_checkpoints/` in [`.gitignore`](../.gitignore).
+- Embedded exact statistical rigor tables into [`docs/weight_scalpel_whitepaper.docx`](./weight_scalpel_whitepaper.docx) (Section VIII), [`docs/weight_scalpel_presentation.pdf`](./weight_scalpel_presentation.pdf) (Slide 15), and [`results/exp03_weight_space_programming/wsp_dashboard.html`](../results/exp03_weight_space_programming/wsp_dashboard.html) (Table 1B).
+- Added [`tests/test_unified_deliverables.py`](../tests/test_unified_deliverables.py) and removed stale `docs/experiments/exp01_activation_probing/{weight_scalpel_whitepaper.docx,weight_scalpel_presentation.pdf,whitepaper_figures/}`.
+
+---
+
 ---

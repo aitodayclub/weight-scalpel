@@ -1404,9 +1404,59 @@ def build_unified_whitepaper(
         )
 
     # =========================================================================
-    # SECTION VIII: LIMITATIONS & FUTURE DIRECTIONS
+    # SECTION VIII: STATISTICAL RIGOR, 95% CONFIDENCE INTERVALS & POWER ANALYSIS
     # =========================================================================
-    _add_section_heading(doc, "VIII. Honest Limitations & Future Research Directions")
+    _add_section_heading(doc, "VIII. Statistical Rigor, 95% Confidence Intervals & Power Analysis")
+    stats_path = exp03_dir / "statistical_rigor.json"
+    if stats_path.exists():
+        stats_data = json.loads(stats_path.read_text(encoding="utf-8"))
+        _add_bullet(
+            doc,
+            "Inferential Methodology: ",
+            "To distinguish statistically proven causal effects from small-sample noise (n=16-40), every binary benchmark "
+            "is paired with exact Wilson 95% confidence intervals, Newcombe-Wilson delta CIs, and conservative two-sided "
+            "Fisher exact p-values against Untouched Base Qwen/Qwen3-1.7B.",
+        )
+        stat_rows = []
+        for lbl, m in stats_data["comparisons_vs_base"].items():
+            py = m["python_combined"]
+            sq = m["sql_exec"]
+            pq = m["pubmedqa"]
+            js = m["hc_json"]
+            stat_rows.append(
+                [
+                    lbl,
+                    f"{py['treat_pct']:.1f}% [{py['treat_ci95_pct'][0]:.0f},{py['treat_ci95_pct'][1]:.0f}] (p={py['fisher_p']})",
+                    f"{sq['treat_pct']:.1f}% [{sq['treat_ci95_pct'][0]:.0f},{sq['treat_ci95_pct'][1]:.0f}] (p={sq['fisher_p']})",
+                    f"{pq['treat_pct']:.1f}% [{pq['treat_ci95_pct'][0]:.0f},{pq['treat_ci95_pct'][1]:.0f}] (p={pq['fisher_p']})",
+                    f"{js['treat_pct']:.1f}% (p={js['fisher_p']})",
+                ]
+            )
+        _add_styled_table(
+            doc,
+            headers=[
+                "Model vs. Untouched Base",
+                "Python Combined (n=32, 95% CI)",
+                "SQLite Exec (n=16, 95% CI)",
+                "PubMedQA (n=40, 95% CI)",
+                "HC JSON (n=16)",
+            ],
+            rows=stat_rows,
+            col_widths=[1.65, 1.50, 1.45, 1.45, 0.85],
+        )
+        _add_bullet(
+            doc,
+            "Honest Power-Analysis Verdict: ",
+            "Coding obliteration (Python p=2.30e-8; SQL p=3.33e-9) and Medical JSON coupling (p=6.77e-5) are overwhelmingly "
+            "statistically significant (p < 0.0001), whereas Random Control C1 shows zero SQL effect (p=1.0). "
+            "Across all surgical champions, PubMedQA shows zero statistically significant degradation (p=0.65-1.00); "
+            "confirming prog_v02's encouraging +7.5pp PubMedQA directional lift at p<0.05 (80% power) requires n >= 350 items.",
+        )
+
+    # =========================================================================
+    # SECTION IX: HONEST LIMITATIONS & FUTURE DIRECTIONS
+    # =========================================================================
+    _add_section_heading(doc, "IX. Honest Limitations & Future Research Directions")
     _add_bullet(
         doc,
         "Medical JSON Syntax Coupling: ",
@@ -1429,20 +1479,20 @@ def build_unified_whitepaper(
     )
 
     # =========================================================================
-    # SECTION IX: REPRODUCIBILITY, AUDIT LOGS & GITHUB REVIEWER GUIDE
+    # SECTION X: REPRODUCIBILITY, AUDIT LOGS & GITHUB REVIEWER GUIDE
     # =========================================================================
-    _add_section_heading(doc, "IX. Reproducibility, Audit Logs & GitHub Reviewer Guide")
+    _add_section_heading(doc, "X. Reproducibility, Audit Logs & GitHub Reviewer Guide")
     _add_styled_table(
         doc,
         headers=["Artifact / Deliverable", "Repository Path", "Purpose for Reviewers"],
         rows=[
-            ["Unified 3-Exp White Paper", "docs/weight_scalpel_whitepaper.docx", "Complete IEEE-style methodology, 10 figures, tables & verbatim samples"],
+            ["Unified 3-Exp White Paper", "docs/weight_scalpel_whitepaper.docx", "Complete IEEE-style methodology, 10 figures, CIs, tables & verbatim samples"],
             ["16:9 Video Walkthrough Deck", "docs/weight_scalpel_presentation.pdf", "16-slide presentation & narrator guide for recording a full walkthrough"],
-            ["Exp 01 Academic Dashboard", "results/exp01_activation_probing/weight_scalpel_dashboard.html", "Interactive 172,032-neuron explorer, masked heatmaps & soft buckets"],
-            ["Exp 02 Academic Dashboard", "results/exp02_domain_pruning/pruning_dashboard.html", "Interactive 12-model Pareto frontier, persona matrix & side-by-side diffs"],
-            ["Exp 03 Academic Dashboard", "results/exp03_weight_space_programming/wsp_dashboard.html", "5-stage side-by-side viewer (Base -> S4 -> v02/v04/v06) & surgeon log"],
-            ["Append-Only Audit Trail", "docs/MAPPING_HISTORY.md", "Timestamped IST log of every hypothesis, pivot & discovery (MH-001 -> MH-028)"],
-            ["Automated Test Suite", "tests/test_exp01..03_*.py", "Zero-leakage, Soft Atlas invariants, scorer & WSP unit tests (pytest + ruff)"],
+            ["Exact Statistical Rigor JSON", "results/exp03_weight_space_programming/statistical_rigor.json", "Wilson 95% CIs, Newcombe delta CIs, Fisher exact p-values & MDE power"],
+            ["Standalone HF Model Exporter", "experiments/common/export_checkpoint.py", "Reconstructs & exports native safetensors for Exp 02 S3/S4/S5 & Exp 03 v02/v06"],
+            ["Exp 01-03 Academic Dashboards", "results/exp0{1,2,3}_*/*dashboard.html", "3 linked paper-white academic HTML dashboards with full dataset provenance"],
+            ["Append-Only Audit Trail", "docs/MAPPING_HISTORY.md", "Timestamped IST log of every hypothesis, pivot & discovery (MH-001 -> MH-029)"],
+            ["Automated Test Suite", "tests/test_exp01..03_*.py + test_unified_deliverables.py", "Zero-leakage, Soft Atlas, stats & deliverable integrity tests (pytest + ruff)"],
         ],
         col_widths=[1.65, 2.75, 2.50],
     )

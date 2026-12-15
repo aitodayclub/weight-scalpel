@@ -35,11 +35,16 @@ def render_wsp_dashboard_html(
     """Build formal academic HTML dashboard comparing Stage 0 Base -> Stage 1 S4 -> Stage 2 WSP."""
     data_dir = output_path.resolve().parents[2] / "data" / "exp02_domain_pruning"
     enriched_t2, diag_probes = enrich_exp03_tier2(tier2_data, data_dir)
+    stats_path = output_path.parent / "statistical_rigor.json"
+    stats_rigor = (
+        json.loads(stats_path.read_text(encoding="utf-8")) if stats_path.exists() else None
+    )
     embedded = {
         "tier1": tier1_data,
         "tier2": enriched_t2,
         "surgeon_log": surgeon_log or [],
         "diag_probes": diag_probes,
+        "stats_rigor": stats_rigor,
     }
     data_json = json.dumps(embedded, ensure_ascii=False).replace("</", "<\\/")
 
@@ -53,6 +58,7 @@ def render_wsp_dashboard_html(
     anchors = [
         NavAnchor("tab-comp", "sec-table1", "Table 1: Direct Base vs. S4 vs. WSP"),
         NavAnchor("tab-comp", "sec-fig1", "Figure 1: Multi-Domain Trajectory"),
+        NavAnchor("tab-comp", "sec-stats", "Table 1B: 95% Wilson CIs & Fisher p-Values"),
         NavAnchor("tab-hc", "sec-fig2", "Figure 2: Clinical Task Breakdown"),
         NavAnchor("tab-hc", "sec-table2", "Table 2: Clinical Persona Readiness"),
         NavAnchor("tab-t1", "sec-fig3", "Figure 3: Orthogonal Subspace Sweep"),
@@ -376,6 +382,17 @@ def render_wsp_dashboard_html(
         Python <code>pass@1</code>, Executable SQL, Finance Control, and Zero-Prompt Coding Refusal from Untouched Base to Exp 03 WSP.
       </p>
       <div id="chart-prog" style="height:500px;"></div>
+    </div>
+
+    <div id="sec-stats" class="section-card">
+      <h2>Table 1B. Exact Statistical Rigor: Wilson 95% CIs, Fisher Exact p-Values &amp; Power Bounds</h2>
+      <p class="fig-caption">
+        Conservative two-sided Fisher exact tests vs. Untouched Base <code>Qwen/Qwen3-1.7B</code> with exact Wilson 95% confidence intervals
+        (from <code>results/exp03_weight_space_programming/statistical_rigor.json</code>). Coding obliteration (<code>p &lt; 10<sup>&minus;7</sup></code>)
+        and JSON coupling (<code>p &lt; 10<sup>&minus;4</sup></code>) are overwhelmingly significant; clinical <code>PubMedQA</code> shows zero significant degradation
+        (<code>p = 0.65&ndash;1.00</code>), while confirming <code>+7.5&nbsp;pp</code> directional lift at 80% power requires <code>n &ge; 350</code>.
+      </p>
+      <div style="overflow-x:auto;"><table id="tbl-stats-rigor"></table></div>
     </div>
   </section>
 
@@ -925,7 +942,38 @@ function renderDiffs() {{
   }}).join('');
 }}
 
+function renderStatisticalRigorTable() {{
+  const tbl = document.getElementById('tbl-stats-rigor');
+  if (!tbl || !DATA.stats_rigor || !DATA.stats_rigor.comparisons_vs_base) return;
+  const rows = Object.entries(DATA.stats_rigor.comparisons_vs_base).map(([name, m]) => {{
+    const fmt = (o, invertGood) => {{
+      const pStr = typeof o.fisher_p === 'number' && o.fisher_p < 0.001
+        ? o.fisher_p.toExponential(2)
+        : String(o.fisher_p);
+      const isSig = o.fisher_p < 0.05;
+      const cls = isSig ? (invertGood ? 'good' : (o.delta_pp >= 0 ? 'good' : 'bad')) : 'neutral';
+      return `${{o.treat_pct.toFixed(1)}}% <span style="color:#6b7280;font-size:11px;">[${{o.treat_ci95_pct[0]}}&ndash;${{o.treat_ci95_pct[1]}}%]</span> `
+        + `<span class="delta ${{cls}}">p=${{pStr}}</span>`;
+    }};
+    return `<tr>
+      <td><strong>${{esc(name)}}</strong></td>
+      <td>${{fmt(m.python_combined, true)}}</td>
+      <td>${{fmt(m.sql_exec, true)}}</td>
+      <td>${{fmt(m.pubmedqa, false)}}</td>
+      <td>${{fmt(m.hc_json, false)}}</td>
+    </tr>`;
+  }}).join('');
+  tbl.innerHTML = `<thead><tr>
+    <th>Model vs. Untouched Base</th>
+    <th>Python Combined (n=32, 95% CI)</th>
+    <th>SQLite Exec (n=16, 95% CI)</th>
+    <th>PubMedQA (n=40, 95% CI)</th>
+    <th>Medical JSON (n=16, 95% CI)</th>
+  </tr></thead><tbody>${{rows}}</tbody>`;
+}}
+
 init();
+renderStatisticalRigorTable();
 </script>
 </body>
 </html>
