@@ -35,6 +35,14 @@ class NavAnchor:
 
 EXPERIMENTS: tuple[dict[str, str], ...] = (
     {
+        "id": "hub",
+        "code": "Central Hub",
+        "short": "★ Central Hub",
+        "title": "Central Control Center",
+        "subtitle": "All Models, Versions, Tracking & Diffs",
+        "href": "../weight_scalpel_central_dashboard.html",
+    },
+    {
         "id": "exp01",
         "code": "Exp 01",
         "short": "Exp 01 · Probing",

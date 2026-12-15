@@ -126,3 +126,38 @@ def test_export_checkpoint_presets_and_program_files_exist() -> None:
                 "S5_active_sign_flip",
             }
 
+
+def test_central_dashboard_and_canonical_experiment_registry() -> None:
+    root = get_project_root()
+    reg_path = root / "results/experiment_registry.json"
+    hub_path = root / "results/weight_scalpel_central_dashboard.html"
+    assert reg_path.exists() and hub_path.exists()
+
+    reg = json.loads(reg_path.read_text(encoding="utf-8"))
+    assert len(reg["models"]) == 15
+    assert len(reg["exp03_surgeon_log"]) == 8
+    assert len(reg["mapping_history"]) >= 32
+    versions = {m["version"] for m in reg["models"]}
+    for v in ("v0.0-base", "v2.1-s4-wanda", "v2.2-s3-physical", "v3.2-wsp-v02", "v3.6-wsp-v06"):
+        assert v in versions
+
+    html = hub_path.read_text(encoding="utf-8")
+    for tab in (
+        "tab-registry",
+        "tab-exp01",
+        "tab-exp02",
+        "tab-exp03",
+        "tab-compare",
+        "tab-audit",
+    ):
+        assert tab in html
+
+    # All 3 standalone dashboards link cleanly back to Central Hub
+    for dash in (
+        root / "results/exp01_activation_probing/weight_scalpel_dashboard.html",
+        root / "results/exp02_domain_pruning/pruning_dashboard.html",
+        root / "results/exp03_weight_space_programming/wsp_dashboard.html",
+    ):
+        assert "weight_scalpel_central_dashboard.html" in dash.read_text(encoding="utf-8")
+
+

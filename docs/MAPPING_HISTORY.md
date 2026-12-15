@@ -627,4 +627,21 @@ This file tracks **every initial requirement, new feature, scope modification, a
 
 ---
 
+### [MH-032] Consolidated Central Control Center Dashboard & Canonical Experiment/Model Registry (`v0.0`–`v3.8`)
+
+- **Timestamp:** `2026-12-15 13:05 IST (+05:30)`
+- **Change Type:** `Unified Experiment Tracking, Model Versioning, Labeling & Single-Dashboard Consolidation`
+- **Status:** `Completed (JS validated, all 4 dashboards rebuilt, ruff 0 errors, pytest verified)`
+
+#### User Request Captured
+- Consolidate all labeling, semantic versioning, model tracking, experiment tracking, qualitative diffs, and audit history into **one single central dashboard** with instant in-page switching/toggling across Experiments 01, 02, and 03 rather than juggling multiple separate files.
+
+#### Mapping to Project Artifacts
+- Created [`src/weight_scalpel/common/central_dashboard.py`](../src/weight_scalpel/common/central_dashboard.py) & [`experiments/common/build_central_dashboard.py`](../experiments/common/build_central_dashboard.py).
+- Generated canonical registry [`results/experiment_registry.json`](../results/experiment_registry.json) (`15` Tier 2 semantic model versions `v0.0-base`–`v3.6-wsp-v06`, `8` live WSP surgeon iterations `v3.1`–`v3.8`, dataset zero-leakage labels, exact Wilson 95% CIs + Fisher p-values + live `n=120` MPS PubMedQA audit, and parsed `MH-001`–`MH-032` audit entries).
+- Generated single-file formal academic hub [`results/weight_scalpel_central_dashboard.html`](../results/weight_scalpel_central_dashboard.html) with 6 instant in-page workspaces (Overview & Model Registry, Exp 01 Probing, Exp 02 Pruning, Exp 03 Live WSP, 6-Model Side-by-Side Diff Comparator, and Versioning/Labeling Audit Log).
+- Wired `★ Central Hub` link into [`src/weight_scalpel/common/academic_nav.py`](../src/weight_scalpel/common/academic_nav.py), rebuilt Exp 01–03 standalone dashboards, updated [`README.md`](../README.md), and added automated integrity tests in [`tests/test_unified_deliverables.py`](../tests/test_unified_deliverables.py).
+
+---
+
 ---

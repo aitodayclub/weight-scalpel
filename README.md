@@ -10,7 +10,8 @@
 
 | Deliverable | Path | Contents |
 | :--- | :--- | :--- |
-| **Unified 3-Experiment IEEE White Paper (DOCX)** | [`docs/weight_scalpel_whitepaper.docx`](./docs/weight_scalpel_whitepaper.docx) | Complete *Probe → Prune → Program* methodology, `10` 300-DPI figures (`docs/whitepaper_figures/`), full Tier 1/Tier 2/WSP tables, Clinical Persona Readiness Matrix & verbatim multi-stage samples. |
+| **★ Central Control Center (Single-File Hub)** | [`results/weight_scalpel_central_dashboard.html`](./results/weight_scalpel_central_dashboard.html) · [`experiment_registry.json`](./results/experiment_registry.json) | **ONE unified dashboard** consolidating all semantic model versions (`v0.0-base` → `v3.6-wsp-v06`), labeling, experiment tracking (Exp 01–03 in-page toggles), exact 95% CIs + live `n=120` MPS audit, 6-model side-by-side diffs, and searchable `MH-001`–`MH-032` audit timeline. |
+| **Unified 3-Experiment IEEE White Paper (DOCX)** | [`docs/weight_scalpel_whitepaper.docx`](./docs/weight_scalpel_whitepaper.docx) | Complete *Probe → Prune → Program* methodology, `10` 300-DPI figures (`docs/whitepaper_figures/`), full Tier 1/Tier 2/WSP tables, exact Wilson 95% CIs, Clinical Persona Readiness Matrix & verbatim multi-stage samples. |
 | **16-Slide 16:9 Video Walkthrough Deck (PDF)** | [`docs/weight_scalpel_presentation.pdf`](./docs/weight_scalpel_presentation.pdf) | Composed widescreen presentation deck for screen-recording the full Exp 01–03 story, with per-slide Presenter Beats & Slide 16 10-minute video playbook. |
 | **Unified Academic HTML Dashboards (3-Exp Navbar)** | [Exp 01](./results/exp01_activation_probing/weight_scalpel_dashboard.html) · [Exp 02](./results/exp02_domain_pruning/pruning_dashboard.html) · [Exp 03](./results/exp03_weight_space_programming/wsp_dashboard.html) | Paper-white academic dashboards linked by a shared sticky top bar & slide-out hamburger menu, with full dataset citations, untruncated prompts, expected ground-truth references, multi-stage outputs, and Table 1B exact 95% CIs. |
 | **Exact Statistical Rigor & HF Model Exporter** | [`statistical_rigor.json`](./results/exp03_weight_space_programming/statistical_rigor.json) · [`export_checkpoint.py`](./experiments/common/export_checkpoint.py) | Wilson 95% CIs, Fisher exact p-values (`Python p=2.3e-8`, `SQL p=3.3e-9`), MDE power bounds, and one-command native HuggingFace `.safetensors` checkpoint export for Exp 02 (`S3/S4/S5`) & Exp 03 (`v02/v04/v06`). |
@@ -25,7 +26,7 @@
 | **[Experiment 02 — Selective Coding Pruning & Weight Surgery](./docs/experiments/exp02_domain_pruning/EXP02_PRUNING_DESIGN.md)** | Zero-retraining causal pruning of **Python + SQL** circuits across **7 pruning & weight-surgery strategies (`S1–S7`) + 2 controls (`C1–C2`)**, evaluated before vs. after on strictly disjoint Healthcare, Python (`HumanEval`/`MBPP pass@1`), SQL (`SQLite Exec`), and Finance benchmarks. | • [Interactive 5-Tab Pareto, Persona & Diff HTML](./results/exp02_domain_pruning/pruning_dashboard.html)<br>• [Pruning Analysis Report (MD)](./results/exp02_domain_pruning/PRUNING_ANALYSIS_REPORT.md)<br>• [Tier 1 Dose-Response Sweep CSV](./results/exp02_domain_pruning/tier1_sweep.csv)<br>• [Tier 2 Full Generative Finalists JSON](./results/exp02_domain_pruning/tier2_finalists.json) | **Completed** |
 | **[Experiment 03 — Antigravity Weight-Space Programming (WSP)](./docs/experiments/exp03_weight_space_programming/EXP03_WSP_DESIGN.md)** | Live **LLM-as-Weight-Surgeon** loop on top of `S4 Differential Wanda (15%)`: closed-form Healthcare-orthogonal SVD subspace surgery (`max error 1e-7`), pure-HC neuron boosting, and onset-calibrated **weight-baked coding refusal** (zero retraining, zero system prompt). | • [Interactive 4-Tab 3-Stage Progression & Surgeon Log HTML](./results/exp03_weight_space_programming/wsp_dashboard.html)<br>• [WSP Analysis Report (MD)](./results/exp03_weight_space_programming/WSP_ANALYSIS_REPORT.md)<br>• [Antigravity Live Surgeon Audit Log (JSONL)](./results/exp03_weight_space_programming/surgeon_log.jsonl)<br>• [Tier 2 3-Stage Results JSON](./results/exp03_weight_space_programming/wsp_tier2_results.json) | **Completed** |
 
-> **Audit Trail:** Every hypothesis, pivot, discovery, and feature change is logged chronologically with IST timestamps in [`docs/MAPPING_HISTORY.md`](./docs/MAPPING_HISTORY.md) (`MH-001` → `MH-030`).
+> **Audit Trail:** Every hypothesis, pivot, discovery, and feature change is logged chronologically with IST timestamps in [`docs/MAPPING_HISTORY.md`](./docs/MAPPING_HISTORY.md) (`MH-001` → `MH-032`).
 
 ---
 
@@ -182,8 +183,9 @@ uv run python experiments/exp03_weight_space_programming/run_program.py \
              results/exp03_weight_space_programming/programs/prog_v06_refusal_onset_med.json
 uv run python experiments/exp03_weight_space_programming/build_wsp_report.py
 
-# 5. Compute Statistical Rigor, Export Standalone HF Checkpoint & Build White Paper / Video Deck
+# 5. Compute Statistical Rigor, Build Central Hub, Export Checkpoint & Build White Paper / Deck
 uv run python experiments/common/run_statistical_audit.py
+uv run python experiments/common/build_central_dashboard.py
 uv run python experiments/common/export_checkpoint.py --preset exp03_v02_hc_boost
 uv run python experiments/common/build_whitepaper.py
 uv run python experiments/common/build_presentation.py
